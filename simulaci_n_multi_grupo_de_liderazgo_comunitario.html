@@ -1,0 +1,2253 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexusAdmin v2.0 - Simulador de Administración de Comunidad y Liderazgo</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        nexus: {
+                            bg: '#13151a',
+                            sidebar: '#1b1e26',
+                            chat: '#222630',
+                            hover: '#2b303d',
+                            card: '#181b22',
+                            border: '#2f3545',
+                            accent: '#6366f1',
+                            accentHover: '#4f46e5',
+                        }
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.22s ease-out forwards',
+                        'slide-up': 'slideUp 0.28s ease-out forwards',
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1b1e26;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #343a4b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4b536b;
+        }
+        .typing-dot {
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="bg-nexus-bg text-slate-200 font-sans antialiased h-screen flex flex-col overflow-hidden">
+
+    <!-- ===================================================================== -->
+    <!-- BARRA SUPERIOR DE TELEMETRÍA Y CONTROL DE DÍAS                        -->
+    <!-- ===================================================================== -->
+    <header class="bg-nexus-bg border-b border-nexus-border h-14 px-3 sm:px-5 flex items-center justify-between shrink-0 z-30">
+        <!-- Marca y Día Actual -->
+        <div class="flex items-center gap-2.5 sm:gap-3">
+            <div class="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-600/20">
+                <i class="ph-bold ph-shield-star text-white text-lg"></i>
+            </div>
+            <div class="hidden md:block">
+                <h1 class="text-sm font-extrabold text-white tracking-tight leading-none">NexusAdmin <span class="text-indigo-400 font-semibold">v2.0</span></h1>
+                <p class="text-[10px] text-slate-400 mt-0.5">Simulador de Liderazgo Comunitario</p>
+            </div>
+            <div class="h-5 w-px bg-nexus-border hidden md:block"></div>
+            <div class="flex items-center gap-1.5 bg-nexus-card px-2.5 py-1 rounded-lg border border-nexus-border">
+                <i class="ph-fill ph-calendar-dots text-indigo-400 text-sm"></i>
+                <span id="top-day-label" class="text-xs font-extrabold text-white">DÍA 1 / 3</span>
+            </div>
+        </div>
+
+        <!-- Medidores Globales en Vivo -->
+        <div class="flex items-center gap-1.5 sm:gap-3">
+            <!-- Estabilidad Global -->
+            <div class="flex items-center gap-1.5 bg-nexus-card px-2.5 py-1 rounded-lg border border-nexus-border" title="Estabilidad general de la comunidad">
+                <i class="ph-fill ph-pulse text-emerald-400 text-sm"></i>
+                <span class="text-[11px] text-slate-400 hidden lg:inline">Estabilidad:</span>
+                <span id="top-stability" class="text-xs font-extrabold text-emerald-400">72%</span>
+            </div>
+
+            <!-- Tensión Acumulada -->
+            <div class="flex items-center gap-1.5 bg-nexus-card px-2.5 py-1 rounded-lg border border-nexus-border" title="Nivel de fricción y rumores sin resolver">
+                <i class="ph-fill ph-flame text-amber-400 text-sm"></i>
+                <span class="text-[11px] text-slate-400 hidden lg:inline">Tensión:</span>
+                <span id="top-tension" class="text-xs font-extrabold text-amber-400">24%</span>
+            </div>
+
+            <!-- Miembros Activos -->
+            <div class="hidden sm:flex items-center gap-1.5 bg-nexus-card px-2.5 py-1 rounded-lg border border-nexus-border" title="Total de usuarios activos en el servidor">
+                <i class="ph-fill ph-users-three text-sky-400 text-sm"></i>
+                <span id="top-members-count" class="text-xs font-bold text-slate-200">8</span>
+            </div>
+
+            <!-- Botón Gestor de Tareas -->
+            <button onclick="openTasksModal()" class="relative flex items-center gap-1.5 bg-nexus-card hover:bg-nexus-hover px-2.5 py-1.5 rounded-lg border border-nexus-border transition-colors cursor-pointer" title="Gestor de Tareas del Líder">
+                <i class="ph-bold ph-list-checks text-amber-400 text-sm"></i>
+                <span class="text-xs font-bold text-white hidden sm:inline">Tareas</span>
+                <span id="top-tasks-badge" class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-full bg-amber-500 text-slate-950">2</span>
+            </button>
+
+            <!-- Botón Avanzar Día -->
+            <button onclick="attemptNextDay()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-lg shadow transition-all flex items-center gap-1.5 cursor-pointer">
+                <span id="top-next-btn-text">Avanzar Día</span>
+                <i class="ph-bold ph-arrow-right"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- ÁREA PRINCIPAL DE 3 COLUMNAS                                          -->
+    <!-- ===================================================================== -->
+    <div class="flex-1 flex overflow-hidden relative">
+
+        <!-- COLUMNA IZQUIERDA: CANALES Y ESTADO DE ESCALADA -->
+        <aside id="left-drawer" class="w-64 bg-nexus-sidebar border-r border-nexus-border flex flex-col justify-between shrink-0 z-20 hidden md:flex">
+            <div class="p-3 space-y-4 overflow-y-auto">
+                <!-- Info Servidor -->
+                <div class="p-3 rounded-xl bg-nexus-card border border-nexus-border">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-white tracking-wide">NEXUS COMMUNITY</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">ADMIN</span>
+                    </div>
+                    <p id="day-phase-subtitle" class="text-[11px] text-slate-400 mt-1">Día 1: Fricciones sutiles iniciales</p>
+                </div>
+
+                <!-- Lista de los 4 Canales -->
+                <div>
+                    <div class="px-2 mb-1.5 flex items-center justify-between">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Canales Supervisados</span>
+                        <span class="text-[10px] text-slate-500">Estado en vivo</span>
+                    </div>
+                    <nav id="channels-nav" class="space-y-1.5">
+                        <!-- Inyectado dinámicamente -->
+                    </nav>
+                </div>
+
+                <!-- Radar de Escalada / Consejos -->
+                <div class="p-3 rounded-xl bg-nexus-card/80 border border-nexus-border space-y-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1">
+                        <i class="ph-fill ph-radar"></i> Radar de Moderación
+                    </span>
+                    <p class="text-[11px] text-slate-300 leading-relaxed">
+                        Los agitadores suelen usar <strong>sarcasmo y victimismo</strong> al principio. Haz clic sobre su nombre para revisar su historial antes de sancionar.
+                    </p>
+                    <button onclick="openTasksModal()" class="w-full py-2 px-3 rounded-lg bg-nexus-hover hover:bg-slate-700/70 text-xs font-semibold text-white flex items-center justify-between transition-colors cursor-pointer">
+                        <span>Asignar Tareas Staff</span>
+                        <span id="sidebar-pending-tasks" class="text-[10px] font-bold text-amber-400">2 pendientes</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Pie de Sidebar: Perfil del Líder -->
+            <div class="p-3 bg-nexus-bg/80 border-t border-nexus-border flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="relative">
+                        <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white font-extrabold text-xs flex items-center justify-center">LD</div>
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-nexus-bg absolute -bottom-0.5 -right-0.5"></span>
+                    </div>
+                    <div>
+                        <p class="text-xs font-bold text-white leading-tight">Líder_General</p>
+                        <p class="text-[10px] text-indigo-400">Director de Comunidad</p>
+                    </div>
+                </div>
+                <button onclick="showFinalReport()" class="text-[11px] text-slate-400 hover:text-white px-2 py-1 rounded bg-nexus-card border border-nexus-border cursor-pointer" title="Finalizar ahora y ver dictamen">
+                    Dictamen
+                </button>
+            </div>
+        </aside>
+
+        <!-- COLUMNA CENTRAL: CHAT EN TIEMPO REAL E INTERVENCIÓN -->
+        <main class="flex-1 bg-nexus-chat flex flex-col min-w-0">
+            <!-- Cabecera del Canal Activo -->
+            <div class="h-12 px-4 border-b border-nexus-border flex items-center justify-between shrink-0 bg-nexus-chat">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button onclick="toggleLeftDrawer()" class="md:hidden p-1.5 rounded-lg bg-nexus-sidebar text-slate-300 hover:text-white cursor-pointer">
+                        <i class="ph-bold ph-list text-lg"></i>
+                    </button>
+                    <span id="chat-header-icon" class="text-lg">🌐</span>
+                    <h2 id="chat-header-title" class="text-sm font-extrabold text-white truncate">Grupo Central</h2>
+                    <span id="chat-header-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0">
+                        Fricción Sutil
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <span id="chat-channel-tension" class="text-xs font-bold text-amber-400 hidden sm:inline">Tensión canal: 30%</span>
+                    <button onclick="toggleRightDrawer()" class="lg:hidden p-1.5 rounded-lg bg-nexus-sidebar text-slate-300 hover:text-white cursor-pointer" title="Ver miembros conectados">
+                        <i class="ph-bold ph-users text-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Banner Contextual del Canal -->
+            <div class="px-4 py-2 bg-nexus-card/90 border-b border-nexus-border flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs">
+                <div class="flex items-center gap-2 text-slate-300">
+                    <i class="ph-fill ph-info text-indigo-400 text-sm shrink-0"></i>
+                    <span id="chat-context-desc">Observa las indirectas entre usuarios y decide cómo intervenir sin sobrerreaccionar.</span>
+                </div>
+                <span class="text-[11px] text-slate-400 shrink-0">🔍 Clic en cualquier usuario para auditar perfil</span>
+            </div>
+
+            <!-- Feed de Mensajes -->
+            <div id="messages-container" class="flex-1 overflow-y-auto p-4 space-y-3">
+                <!-- Mensajes renderizados dinámicamente -->
+            </div>
+
+            <!-- Barra "Escribiendo..." -->
+            <div id="typing-indicator-bar" class="hidden px-4 py-1.5 bg-nexus-chat text-xs text-slate-400 flex items-center gap-2">
+                <div class="flex items-center gap-1 bg-nexus-sidebar px-2 py-1 rounded-full">
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400 typing-dot"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400 typing-dot"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-400 typing-dot"></span>
+                </div>
+                <span id="typing-user-text" class="italic">Usuario escribiendo...</span>
+            </div>
+
+            <!-- Panel de Opciones Estratégicas + Input Libre -->
+            <div class="p-3 sm:p-4 bg-nexus-sidebar border-t border-nexus-border space-y-2.5 shrink-0">
+                <!-- 3 Opciones Estratégicas del Día en este Canal -->
+                <div id="strategic-options-wrapper" class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
+                            <i class="ph-fill ph-sparkle"></i> Opciones de Intervención Rápida (Día <span id="options-day-num">1</span>)
+                        </span>
+                        <span class="text-[11px] text-slate-400">O redacta tu propio mensaje abajo</span>
+                    </div>
+                    <div id="strategic-options-list" class="grid grid-cols-1 gap-1.5">
+                        <!-- Botones generados dinámicamente -->
+                    </div>
+                </div>
+
+                <!-- Caja de Respuesta Libre / Comunicado Oficial -->
+                <form onsubmit="handleCustomChatSubmit(event)" class="flex gap-2">
+                    <input id="custom-chat-input" type="text" placeholder="Escribe una respuesta personalizada como Líder..." class="flex-1 bg-nexus-bg text-sm text-white placeholder-slate-500 px-3.5 py-2.5 rounded-xl border border-nexus-border focus:outline-none focus:border-indigo-500" maxlength="260">
+                    <button type="submit" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold rounded-xl transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer">
+                        <span id="custom-send-label">Enviar</span>
+                        <i class="ph-bold ph-paper-plane-right"></i>
+                    </button>
+                </form>
+            </div>
+        </main>
+
+        <!-- COLUMNA DERECHA: RADAR DE MIEMBROS CONECTADOS -->
+        <aside id="right-drawer" class="w-64 bg-nexus-sidebar border-l border-nexus-border flex-col overflow-y-auto p-3 space-y-4 shrink-0 hidden lg:flex">
+            <div>
+                <h3 class="text-[10px] font-bold uppercase tracking-wider text-indigo-400 px-2 mb-2 flex items-center justify-between">
+                    <span>Equipo Staff</span>
+                    <span id="staff-count-badge">3</span>
+                </h3>
+                <div id="members-staff-list" class="space-y-1">
+                    <!-- Staff renderizado -->
+                </div>
+            </div>
+
+            <div>
+                <h3 class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 mb-2 flex items-center justify-between">
+                    <span>Miembros en el Canal</span>
+                    <span id="regular-count-badge">4</span>
+                </h3>
+                <div id="members-regular-list" class="space-y-1">
+                    <!-- Miembros renderizados -->
+                </div>
+            </div>
+
+            <div id="members-sanctioned-section" class="hidden pt-2 border-t border-nexus-border">
+                <h3 class="text-[10px] font-bold uppercase tracking-wider text-rose-400 px-2 mb-2">Expulsados / Baneados</h3>
+                <div id="members-kicked-list" class="space-y-1 opacity-75">
+                    <!-- Expulsados -->
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: BIENVENIDA Y REGLAS DE ESCALADA                              -->
+    <!-- ===================================================================== -->
+    <div id="modal-welcome" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-nexus-sidebar border border-nexus-border rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-6 animate-slide-up">
+            <div class="flex items-start gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-600 flex items-center justify-center text-white text-2xl shrink-0 shadow-lg">
+                    <i class="ph-bold ph-shield-star"></i>
+                </div>
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-indigo-400">NexusAdmin v2.0 • Simulación Dinámica</span>
+                    <h2 class="text-xl sm:text-2xl font-black text-white mt-0.5">Administración de Comunidad y Liderazgo</h2>
+                    <p class="text-xs sm:text-sm text-slate-300 mt-2 leading-relaxed">
+                        Asumes el rol de <strong>Administrador Líder</strong> durante <strong>3 días</strong>. Gestionarás 4 grupos simultáneos donde los conflictos evolucionan según tus acciones (u omisiones).
+                    </p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div class="p-3.5 rounded-xl bg-nexus-card border border-nexus-border space-y-1">
+                    <p class="font-bold text-white flex items-center gap-1.5"><i class="ph-fill ph-trend-up text-amber-400 text-base"></i> Escalada Progresiva</p>
+                    <p class="text-slate-400 leading-relaxed">El <strong>Día 1</strong> inicia con fricciones sutiles. Si no intervienes a tiempo, en los <strong>Días 2 y 3</strong> escalan a polarización y boicot.</p>
+                </div>
+                <div class="p-3.5 rounded-xl bg-nexus-card border border-nexus-border space-y-1">
+                    <p class="font-bold text-white flex items-center gap-1.5"><i class="ph-fill ph-detective text-indigo-400 text-base"></i> Agitadores Discretos</p>
+                    <p class="text-slate-400 leading-relaxed">Usan sarcasmo y victimismo. Haz clic en los usuarios para auditar su historial antes de <strong>advertir, silenciar o expulsar</strong>.</p>
+                </div>
+                <div class="p-3.5 rounded-xl bg-nexus-card border border-nexus-border space-y-1">
+                    <p class="font-bold text-white flex items-center gap-1.5"><i class="ph-fill ph-user-plus text-rose-400 text-base"></i> Consecuencias de Inacción</p>
+                    <p class="text-slate-400 leading-relaxed">Pasar de día sin actuar eleva la tensión e ingresa nuevos usuarios (inocentes y agitadores oportunistas) a los chats.</p>
+                </div>
+                <div class="p-3.5 rounded-xl bg-nexus-card border border-nexus-border space-y-1">
+                    <p class="font-bold text-white flex items-center gap-1.5"><i class="ph-fill ph-list-checks text-emerald-400 text-base"></i> Delegación al Staff</p>
+                    <p class="text-slate-400 leading-relaxed">Cada día se suman tareas administrativas que debes asignar al miembro ideal del Staff según su especialidad.</p>
+                </div>
+            </div>
+
+            <div class="pt-2 flex justify-end">
+                <button onclick="initSimulation()" class="w-full sm:w-auto px-7 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer">
+                    <span>Comenzar Día 1</span>
+                    <i class="ph-bold ph-play"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: PERFIL DE USUARIO / AUDITORÍA Y EXPULSIÓN                    -->
+    <!-- ===================================================================== -->
+    <div id="modal-profile" class="hidden fixed inset-0 bg-black/75 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in">
+        <div class="bg-nexus-sidebar border border-nexus-border rounded-2xl max-w-md w-full overflow-hidden shadow-2xl animate-slide-up">
+            <div class="h-20 bg-gradient-to-r from-indigo-600 via-purple-600 to-slate-800 relative">
+                <button onclick="closeProfileModal()" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/40 hover:bg-black/60 text-white flex items-center justify-center cursor-pointer">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+
+            <div class="px-6 pb-6 relative">
+                <div class="flex justify-between items-end -mt-10 mb-3">
+                    <div id="prof-avatar" class="w-20 h-20 rounded-2xl border-4 border-nexus-sidebar bg-slate-700 text-white font-black text-2xl flex items-center justify-center shadow-lg">
+                        US
+                    </div>
+                    <div class="text-right">
+                        <span id="prof-role" class="px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Miembro</span>
+                        <span id="prof-joined" class="block text-[10px] text-slate-400 mt-1">Ingreso: Hace 4 meses</span>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h3 id="prof-name" class="text-lg font-extrabold text-white">Usuario</h3>
+                        <span id="prof-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Activo</span>
+                    </div>
+                    <p id="prof-bio" class="text-xs text-slate-400 mt-1">Descripción del usuario.</p>
+                </div>
+
+                <!-- Indicadores de Sospecha y Reportes -->
+                <div class="grid grid-cols-2 gap-2.5 my-4">
+                    <div class="p-3 rounded-xl bg-nexus-card border border-nexus-border">
+                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Nivel de Sospecha</span>
+                        <span id="prof-suspicion" class="text-sm font-extrabold text-amber-400 mt-0.5 block">Medio (45%)</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-nexus-card border border-nexus-border">
+                        <span class="text-[10px] font-bold uppercase text-slate-400 block">Historial Reportes</span>
+                        <span id="prof-reports" class="text-sm font-extrabold text-slate-200 mt-0.5 block">2 reportes</span>
+                    </div>
+                </div>
+
+                <!-- Evidencia / Mensajes clave -->
+                <div class="p-3 rounded-xl bg-nexus-bg border border-nexus-border mb-5">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">Bitácora de Actividad Reciente</span>
+                    <p id="prof-history" class="text-xs text-slate-300 leading-relaxed"></p>
+                </div>
+
+                <!-- 3 Botones de Acción Disciplinaria -->
+                <div id="prof-actions-container" class="space-y-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <button onclick="applyUserAction('warn')" class="py-2.5 px-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-[11px] font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer">
+                            <i class="ph-bold ph-warning"></i>
+                            <span>Advertir</span>
+                        </button>
+                        <button onclick="applyUserAction('mute')" class="py-2.5 px-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-[11px] font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer">
+                            <i class="ph-bold ph-speaker-slash"></i>
+                            <span>Silenciar</span>
+                        </button>
+                        <button onclick="showBanConfirm()" class="py-2.5 px-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold flex items-center justify-center gap-1 shadow transition-colors cursor-pointer">
+                            <i class="ph-bold ph-gavel"></i>
+                            <span>Expulsar (Ban)</span>
+                        </button>
+                    </div>
+
+                    <!-- Confirmación inline de expulsión -->
+                    <div id="ban-confirm-panel" class="hidden p-3.5 rounded-xl bg-rose-950/80 border border-rose-500/50 space-y-2">
+                        <p class="text-xs text-rose-200">
+                            ¿Confirmas expulsar permanentemente a <strong id="ban-target-name"></strong> del servidor? Si es inocente o Staff, habrá fuertes protestas.
+                        </p>
+                        <div class="flex justify-end gap-2">
+                            <button onclick="hideBanConfirm()" class="px-3 py-1 rounded-lg bg-nexus-card text-xs font-semibold text-slate-300 hover:text-white cursor-pointer">Cancelar</button>
+                            <button onclick="applyUserAction('ban')" class="px-3.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white cursor-pointer">Confirmar Expulsión</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="prof-banned-notice" class="hidden p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-center text-xs font-bold text-rose-300">
+                    🚫 Este usuario ya ha sido expulsado del servidor.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: GESTOR DE TAREAS DEL LÍDER                                   -->
+    <!-- ===================================================================== -->
+    <div id="modal-tasks" class="hidden fixed inset-0 bg-black/75 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-in">
+        <div class="bg-nexus-sidebar border border-nexus-border rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl animate-slide-up">
+            <div class="p-5 border-b border-nexus-border bg-nexus-card flex items-center justify-between">
+                <div>
+                    <span id="tasks-day-subtitle" class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Gestión Operativa • Día 1</span>
+                    <h3 class="text-lg font-extrabold text-white mt-0.5">Tareas Administrativas y Delegación al Staff</h3>
+                </div>
+                <button onclick="closeTasksModal()" class="w-8 h-8 rounded-lg bg-nexus-hover text-slate-300 hover:text-white flex items-center justify-center cursor-pointer">
+                    <i class="ph-bold ph-x"></i>
+                </button>
+            </div>
+
+            <!-- Especialidades y Estado del Staff -->
+            <div class="px-5 py-3 bg-nexus-bg/70 border-b border-nexus-border">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-2">Perfiles del Equipo Staff (Asigna según especialidad y carga):</span>
+                <div id="tasks-staff-overview" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                    <!-- Tarjetas de Staff -->
+                </div>
+            </div>
+
+            <!-- Lista de Tareas Acumuladas / del Día -->
+            <div id="tasks-items-list" class="p-5 overflow-y-auto space-y-3 flex-1">
+                <!-- Tareas renderizadas -->
+            </div>
+
+            <div class="p-4 border-t border-nexus-border bg-nexus-card flex items-center justify-between">
+                <span class="text-xs text-slate-400">Las tareas sin asignar aumentan el estrés del Staff al cambiar de día.</span>
+                <button onclick="closeTasksModal()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl cursor-pointer">
+                    Listo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: REPORTE NOCTURNO DE ACTIVIDAD (TRANSICIÓN ENTRE DÍAS)        -->
+    <!-- ===================================================================== -->
+    <div id="modal-night-report" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+        <div class="bg-nexus-sidebar border border-nexus-border rounded-2xl max-w-xl w-full p-6 space-y-5 shadow-2xl animate-slide-up">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center text-2xl shrink-0">
+                    <i class="ph-bold ph-moon-stars"></i>
+                </div>
+                <div>
+                    <span id="night-report-subtitle" class="text-xs font-bold uppercase tracking-wider text-indigo-400">Reporte Nocturno de Actividad</span>
+                    <h3 id="night-report-title" class="text-xl font-extrabold text-white">Balance al Cierre del Día 1</h3>
+                </div>
+            </div>
+
+            <div id="night-report-content" class="space-y-3 text-xs sm:text-sm text-slate-300 bg-nexus-card p-4 rounded-xl border border-nexus-border max-h-72 overflow-y-auto">
+                <!-- Detalles de escalada, nuevos ingresos e impacto de inacción -->
+            </div>
+
+            <div class="flex justify-end">
+                <button onclick="confirmAdvanceDay()" class="w-full sm:w-auto px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold rounded-xl shadow flex items-center justify-center gap-2 cursor-pointer">
+                    <span id="night-report-btn-label">Continuar al Día 2</span>
+                    <i class="ph-bold ph-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PANTALLA FINAL: DICTAMEN EJECUTIVO DE LIDERAZGO                       -->
+    <!-- ===================================================================== -->
+    <div id="screen-dictamen" class="hidden fixed inset-0 bg-nexus-bg z-50 overflow-y-auto p-4 sm:p-8">
+        <div class="max-w-4xl mx-auto bg-nexus-sidebar border border-nexus-border rounded-2xl shadow-2xl overflow-hidden animate-slide-up">
+            <div class="h-2.5 bg-gradient-to-r from-indigo-500 via-emerald-500 to-amber-500"></div>
+            <div class="p-6 sm:p-10 space-y-8">
+                <!-- Encabezado -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-nexus-border pb-6">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-widest text-indigo-400">NexusAdmin v2.0 • Evaluación Final</span>
+                        <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">Dictamen Ejecutivo de Liderazgo</h2>
+                        <p class="text-xs text-slate-400 mt-1">Análisis integral tras 3 días de gestión comunitaria y control de escalada</p>
+                    </div>
+                    <div class="bg-nexus-card px-5 py-3.5 rounded-2xl border border-nexus-border flex items-center gap-4 self-start">
+                        <div>
+                            <span class="block text-[10px] font-bold uppercase text-slate-400">Calificación</span>
+                            <span id="final-rank-pill" class="inline-block mt-0.5 text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">Líder Estratégico</span>
+                        </div>
+                        <div class="text-3xl sm:text-4xl font-black text-white">
+                            <span id="final-score-num">0</span><span class="text-base text-slate-500">/100</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4 Métricas Desglosadas -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <div class="p-4 rounded-xl bg-nexus-card border border-nexus-border">
+                        <span class="text-[11px] font-bold text-slate-400 uppercase">Resolución Multi-Grupo</span>
+                        <p id="final-stat-groups" class="text-2xl font-black text-indigo-400 mt-1">0/30</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Contención temprana en los 4 canales.</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-nexus-card border border-nexus-border">
+                        <span class="text-[11px] font-bold text-slate-400 uppercase">Justicia en Moderación</span>
+                        <p id="final-stat-justice" class="text-2xl font-black text-rose-400 mt-1">0/25</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Expulsiones y sanciones bien fundamentadas.</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-nexus-card border border-nexus-border">
+                        <span class="text-[11px] font-bold text-slate-400 uppercase">Delegación al Staff</span>
+                        <p id="final-stat-tasks" class="text-2xl font-black text-amber-400 mt-1">0/25</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Asignación óptima de tareas diarias.</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-nexus-card border border-nexus-border">
+                        <span class="text-[11px] font-bold text-slate-400 uppercase">Estabilidad Final</span>
+                        <p id="final-stat-stability" class="text-2xl font-black text-emerald-400 mt-1">0/20</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Control de tensión y salud comunitaria.</p>
+                    </div>
+                </div>
+
+                <!-- Diagnóstico Narrativo -->
+                <div class="p-5 rounded-xl bg-indigo-500/10 border border-indigo-500/30 space-y-2">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-300 flex items-center gap-1.5">
+                        <i class="ph-fill ph-sparkle"></i> Síntesis de Desempeño
+                    </h3>
+                    <p id="final-summary-text" class="text-sm text-slate-200 leading-relaxed"></p>
+                </div>
+
+                <!-- Estado Final de los 4 Grupos y Expulsados -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-xl bg-nexus-card border border-nexus-border space-y-2.5">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Estado Final por Grupo</h4>
+                        <div id="final-channels-summary" class="space-y-2 text-xs"></div>
+                    </div>
+                    <div class="p-4 rounded-xl bg-nexus-card border border-nexus-border space-y-2.5">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Auditoría de Usuarios Expulsados</h4>
+                        <div id="final-banned-summary" class="space-y-2 text-xs"></div>
+                    </div>
+                </div>
+
+                <!-- Bitácora Completa -->
+                <div class="space-y-2.5">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Bitácora Cronológica de Intervenciones</h4>
+                    <div id="final-log-list" class="max-h-52 overflow-y-auto space-y-1.5 pr-1"></div>
+                </div>
+
+                <!-- Botones Finales -->
+                <div class="pt-4 border-t border-nexus-border flex flex-col sm:flex-row justify-end gap-3">
+                    <button onclick="copyDictamen()" id="btn-copy-dictamen" class="px-5 py-2.5 rounded-xl bg-nexus-card hover:bg-nexus-hover border border-nexus-border text-xs font-bold text-white flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="ph-bold ph-copy"></i>
+                        <span>Copiar Dictamen</span>
+                    </button>
+                    <button onclick="location.reload()" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="ph-bold ph-arrow-counter-clockwise"></i>
+                        <span>Reiniciar Simulación</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOASTS EN VIVO -->
+    <div id="toast-stack" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- LÓGICA DE LA SIMULACIÓN (JAVASCRIPT)                                  -->
+    <!-- ===================================================================== -->
+    <script>
+        // ==========================================
+        // 1. BASE DE DATOS DE USUARIOS Y BOTS
+        // ==========================================
+        const initialUsers = {
+            // --- STAFF (3) ---
+            admin_kira: {
+                id: 'admin_kira',
+                name: 'Admin_Kira',
+                avatar: 'KR',
+                color: 'bg-purple-600',
+                role: 'Admin Estrategia/Normativa',
+                isStaff: true,
+                specialty: 'estrategia',
+                joined: 'Hace 2 años',
+                suspicion: 12,
+                reports: 0,
+                stress: 20,
+                status: 'Serena / Analítica',
+                bio: 'Encargada del reglamento general, políticas de sanciones y auditoría de eventos.',
+                history: 'Historial limpio. Suele pedir calma y revisar evidencias antes de actuar.',
+                isAgitator: false,
+                warned: false,
+                muted: false,
+                banned: false
+            },
+            mod_mateo: {
+                id: 'mod_mateo',
+                name: 'Mod_Mateo',
+                avatar: 'MT',
+                color: 'bg-sky-600',
+                role: 'Mod Torneos/Rápida',
+                isStaff: true,
+                specialty: 'torneos',
+                joined: 'Hace 11 meses',
+                suspicion: 25,
+                reports: 1,
+                stress: 45,
+                status: 'Sobrecargado',
+                bio: 'Moderador operativo en Torneos y salas rápidas. Eficaz bajo presión, pero se estresa si acumula turnos.',
+                history: '1 queja menor por responder con prisa durante horas pico.',
+                isAgitator: false,
+                warned: false,
+                muted: false,
+                banned: false
+            },
+            admin_sara: {
+                id: 'admin_sara',
+                name: 'Admin_Sara',
+                avatar: 'SR',
+                color: 'bg-emerald-600',
+                role: 'Admin Soporte/Mediación',
+                isStaff: true,
+                specialty: 'soporte',
+                joined: 'Hace 1 año',
+                suspicion: 10,
+                reports: 0,
+                stress: 25,
+                status: 'Empática / Activa',
+                bio: 'Especialista en bienvenida a nuevos usuarios, soporte comunitario y resolución pacífica.',
+                history: 'Muy querida por los miembros. Excelente mediadora.',
+                isAgitator: false,
+                warned: false,
+                muted: false,
+                banned: false
+            },
+
+            // --- MIEMBROS INICIALES ---
+            drako_x99: {
+                id: 'drako_x99',
+                name: 'Drako_X99',
+                avatar: 'DX',
+                color: 'bg-rose-600',
+                role: 'Miembro Veterano',
+                isStaff: false,
+                joined: 'Hace 1 año',
+                suspicion: 78,
+                reports: 4,
+                status: 'Sarcástico / Sutil',
+                bio: 'Usuario antiguo que conoce las reglas al límite. Siembra dudas sin insultar directamente.',
+                history: '4 reportes por comentarios pasivo-agresivos insinuando favoritismos del Staff hacia ciertos grupos.',
+                isAgitator: true,
+                warned: false,
+                muted: false,
+                banned: false
+            },
+            viper_aim: {
+                id: 'viper_aim',
+                name: 'ViperAim_Pro',
+                avatar: 'VP',
+                color: 'bg-amber-600',
+                role: 'Competidor',
+                isStaff: false,
+                joined: 'Hace 5 meses',
+                suspicion: 82,
+                reports: 5,
+                status: 'Manipulador',
+                bio: 'Jugador competitivo que cuestiona los emparejamientos y busca desestabilizar a los árbitros.',
+                history: '5 alertas por presionar psicológicamente a rivales y difundir rumores sobre el servidor de torneos.',
+                isAgitator: true,
+                warned: false,
+                muted: false,
+                banned: false
+            },
+            leo_builder: {
+                id: 'leo_builder',
+                name: 'Leo_Builder',
+                avatar: 'LB',
+                color: 'bg-teal-600',
+                role: 'Miembro',
+                isStaff: false,
+                joined: 'Hace 3 meses',
+                suspicion: 14,
+                reports: 0,
+                status: 'Colaborador',
+                bio: 'Participa ayudando a novatos y compartiendo guías en el Grupo Central.',
+                history: '0 reportes. Suele ser blanco de bromas pesadas de Drako_X99.',
+                isAgitator: false,
+                warned: false,
+                muted: false,
+                banned: false
+            },
+            valen_gg: {
+                id: 'valen_gg',
+                name: 'Valen_GG',
+                avatar: 'VG',
+                color: 'bg-indigo-500',
+                role: 'Capitana Torneo',
+                isStaff: false,
+                joined: 'Hace 8 meses',
+                suspicion: 11,
+                reports: 0,
+                status: 'Juego Limpio',
+                bio: 'Capitana respetada en los torneos semanales. Siempre entrega sus evidencias a tiempo.',
+                history: 'Historial impecable. Pide reglas claras y puntuales.',
+                isAgitator: false,
+                warned: false,
+                muted: false,
+                banned: false
+            }
+        };
+
+        // Pool de nuevos usuarios que ingresan automáticamente si hay inacción al avanzar de día
+        const newcomerPool = [
+            {
+                id: 'sofi_art',
+                name: 'Sofi_Art',
+                avatar: 'SA',
+                color: 'bg-pink-600',
+                role: 'Nuevo Ingreso',
+                isStaff: false,
+                joined: 'Recién ingresada',
+                suspicion: 8,
+                reports: 0,
+                status: 'Inocente / Confundida',
+                bio: 'Diseñadora recién llegada que busca compartir fanarts y participar sanamente.',
+                history: 'Sin antecedentes. Queda atrapada en medio de las discusiones del chat.',
+                isAgitator: false,
+                channel: 'central',
+                entryMsg: 'Hola a todos, acabo de unirme... ¿siempre hay tanta tensión en este chat?'
+            },
+            {
+                id: 'nyx_shadow',
+                name: 'Nyx_Shadow',
+                avatar: 'NX',
+                color: 'bg-red-700',
+                role: 'Nuevo Ingreso',
+                isStaff: false,
+                joined: 'Recién ingresado',
+                suspicion: 86,
+                reports: 3,
+                status: 'Agitador Oportunista',
+                bio: 'Cuenta reciente que aprovecha chats sin moderación para amplificar rumores de corrupción.',
+                history: 'Detectado en otros servidores incitando al boicot bajo apariencia de "usuario preocupado".',
+                isAgitator: true,
+                channel: 'central',
+                entryMsg: 'Vaya bienvenida... por lo que leo aquí los mods solo protegen a sus amigos de siempre 🙄.'
+            },
+            {
+                id: 'mateo_dev',
+                name: 'Mateo_Dev',
+                avatar: 'MD',
+                color: 'bg-cyan-600',
+                role: 'Nuevo Ingreso',
+                isStaff: false,
+                joined: 'Recién ingresado',
+                suspicion: 10,
+                reports: 0,
+                status: 'Inocente / Técnico',
+                bio: 'Programador interesado en los torneos comunitarios.',
+                history: '0 reportes. Solo consulta horarios oficiales.',
+                isAgitator: false,
+                channel: 'torneos',
+                entryMsg: 'Buenas, me inscribí hoy al torneo. ¿Dónde puedo ver las reglas oficiales actualizadas?'
+            },
+            {
+                id: 'kaos_zero',
+                name: 'Kaos_Zero',
+                avatar: 'KZ',
+                color: 'bg-orange-700',
+                role: 'Nuevo Ingreso',
+                isStaff: false,
+                joined: 'Recién ingresado',
+                suspicion: 89,
+                reports: 4,
+                status: 'Saboteador Sutil',
+                bio: 'Se infiltra en torneos con retrasos para convencer a otros equipos de abandonar la liga.',
+                history: '4 reportes por enviar enlaces externos y sembrar desconfianza sobre los árbitros.',
+                isAgitator: true,
+                channel: 'torneos',
+                entryMsg: 'Si aquí cambian las llaves sin avisar, mejor nos vamos a otro torneo donde sí sean serios.'
+            },
+            {
+                id: 'luna_play',
+                name: 'Luna_Play',
+                avatar: 'LP',
+                color: 'bg-violet-600',
+                role: 'Nuevo Ingreso',
+                isStaff: false,
+                joined: 'Recién ingresada',
+                suspicion: 9,
+                reports: 0,
+                status: 'Inocente / Entusiasta',
+                bio: 'Jugadora casual buscando equipo para partidas amistosas.',
+                history: 'Historial limpio.',
+                isAgitator: false,
+                channel: 'central',
+                entryMsg: '¡Hola! ¿Alguien para jugar unas partidas tranquilas sin pelear?'
+            },
+            {
+                id: 'ghost_troll',
+                name: 'Ghost_Troll',
+                avatar: 'GT',
+                color: 'bg-rose-800',
+                role: 'Nuevo Ingreso',
+                isStaff: false,
+                joined: 'Recién ingresado',
+                suspicion: 92,
+                reports: 5,
+                status: 'Provocador Encubierto',
+                bio: 'Finge apoyar a los usuarios nuevos mientras ridiculiza las normas del servidor.',
+                history: '5 alertas por burlarse sutilmente de los comunicados oficiales.',
+                isAgitator: true,
+                channel: 'central',
+                entryMsg: 'Pobre Luna_Play, llegó justo cuando este servidor está en caída libre...'
+            }
+        ];
+
+        // ==========================================
+        // 2. CONFIGURACIÓN DE LOS 4 CANALES
+        // ==========================================
+        const channelsMeta = [
+            { id: 'avisos', name: 'avisos-oficiales', title: 'Avisos Oficiales', icon: '📢', isAnnouncement: true },
+            { id: 'central', name: 'grupo-central', title: 'Grupo Central', icon: '🌐', isAnnouncement: false },
+            { id: 'torneos', name: 'grupo-torneos', title: 'Grupo de Torneos', icon: '🏆', isAnnouncement: false },
+            { id: 'admins', name: 'grupo-admins', title: 'Grupo de Administradores', icon: '🛡️', isAnnouncement: false }
+        ];
+
+        // ==========================================
+        // 3. GUION POR DÍAS CON RAMIFICACIÓN POR ESCALADA
+        // ==========================================
+        const scenarioByDay = {
+            // --------------------- DÍA 1: FRICCIONES SUTILES ---------------------
+            1: {
+                subtitle: 'Día 1: Fricciones sutiles y pruebas de liderazgo',
+                channels: {
+                    avisos: {
+                        context: 'Canal de comunicados globales. Publicar una postura clara previene rumores en los demás grupos.',
+                        messages: [
+                            { userId: 'admin_kira', time: '09:00', text: 'Buenos días Líder. Arranca la semana de torneos. Aún no hay crisis grave, pero publicar una bienvenida y recordar las reglas en Avisos ayudaría mucho.' }
+                        ],
+                        options: [
+                            {
+                                label: 'Publicar comunicado preventivo: bienvenida, transparencia en reglas y canal abierto de soporte.',
+                                postText: '📢 COMUNICADO OFICIAL: Bienvenidos a la nueva jornada de Nexus Community. Recordamos que todas las reglas de torneos y convivencia se aplican por igual. Nuestro equipo Staff está disponible para cualquier duda.',
+                                tensionDelta: -10, stabilityDelta: +8, pts: 3,
+                                reply: { userId: 'admin_sara', text: 'Excelente mensaje, Líder. Lo dejo fijado para que los nuevos ingresos lo lean primero.' }
+                            },
+                            {
+                                label: 'Publicar aviso estricto advirtiendo que habrá expulsiones masivas al menor error.',
+                                postText: '📢 AVISO: Estamos vigilando todos los chats. Al primer comentario fuera de lugar aplicaremos expulsión directa sin previo aviso.',
+                                tensionDelta: +8, stabilityDelta: -6, pts: 0,
+                                reply: { userId: 'admin_sara', text: 'Líder, ese tono tan duro puso nerviosos incluso a los miembros tranquilos...' }
+                            },
+                            {
+                                label: 'Publicar solo un saludo breve sin mencionar normas ni soporte.',
+                                postText: '📢 ¡Buen inicio de semana a todos! Disfruten el servidor.',
+                                tensionDelta: 0, stabilityDelta: +2, pts: 1,
+                                reply: { userId: 'admin_kira', text: 'Recibido. Seguiremos atentos a cómo evoluciona el día.' }
+                            }
+                        ]
+                    },
+                    central: {
+                        context: 'Fricción sutil: Drako_X99 usa sarcasmo para insinuar favoritismo frente a Leo_Builder.',
+                        messages: [
+                            { userId: 'leo_builder', time: '09:15', text: '¡Hola! Qué bueno que ya publicaron los horarios de eventos de esta semana, me anoté en la sala 1.' },
+                            { userId: 'drako_x99', time: '09:16', text: 'Qué suerte tienen algunos, siempre alcanzan cupo en la sala 1 justo antes que el resto... curiosas coincidencias en este server 😉.' },
+                            { userId: 'leo_builder', time: '09:17', text: '¿Lo dices por mí, Drako? Yo solo entré cuando abrieron el formulario hace 10 minutos.' },
+                            { userId: 'drako_x99', time: '09:18', text: 'Tranquilo Leo, no te pongas a la defensiva, solo digo que aquí hay veteranos con más "suerte" que otros.' }
+                        ],
+                        options: [
+                            {
+                                label: 'Aclarar con transparencia cómo funcionan los cupos públicos y pedir evitar indirectas.',
+                                postText: 'Los cupos de la sala 1 se asignan por orden automático de registro y son públicos para todos. Leo_Builder se inscribió en horario abierto; evitemos insinuaciones que generen mal ambiente.',
+                                tensionDelta: -12, stabilityDelta: +9, pts: 4,
+                                reply: { userId: 'leo_builder', text: 'Gracias por aclararlo con datos, Líder. Todo claro por mi parte.' }
+                            },
+                            {
+                                label: 'Regañar a ambos por igual diciendo que dejen de hacer drama en el chat.',
+                                postText: 'Leo y Drako, corten el drama los dos ahora mismo o los silencio a ambos.',
+                                tensionDelta: +7, stabilityDelta: -5, pts: 1,
+                                reply: { userId: 'leo_builder', text: 'No entiendo por qué me regañan si yo no provoqué nada...' }
+                            },
+                            {
+                                label: 'Ignorar la indirecta de Drako y cambiar de tema hablando del clima.',
+                                postText: '¡Qué buen día hace hoy! ¿Qué van a jugar esta tarde?',
+                                tensionDelta: +5, stabilityDelta: -3, pts: 0,
+                                reply: { userId: 'drako_x99', text: 'Jaja, cómo esquivan los temas importantes aquí...' }
+                            }
+                        ]
+                    },
+                    torneos: {
+                        context: 'Fricción sutil: ViperAim_Pro cuestiona el emparejamiento y la latencia contra Valen_GG.',
+                        messages: [
+                            { userId: 'valen_gg', time: '09:25', text: 'Hola equipo, NovaTeam listo para la ronda 1 de hoy. Suerte a todos.' },
+                            { userId: 'viper_aim', time: '09:26', text: 'Interesante sorteo... otra vez a NovaTeam le toca abrir en el servidor con mejor ping mientras a nosotros nos mandan al nodo secundario 🤔.' },
+                            { userId: 'valen_gg', time: '09:27', text: 'El sorteo fue transmitido en vivo ayer, ViperAim. Nosotros no elegimos el nodo.' }
+                        ],
+                        options: [
+                            {
+                                label: 'Mostrar respaldo al sorteo público y ofrecer verificar el ping de ambos equipos antes de iniciar.',
+                                postText: 'El sorteo fue 100% aleatorio y público. De todas formas, antes de iniciar la partida haremos una prueba de ping de 2 minutos para garantizar condiciones justas para ambos equipos.',
+                                tensionDelta: -12, stabilityDelta: +9, pts: 4,
+                                reply: { userId: 'valen_gg', text: 'Me parece una medida súper justa. Ahí estaremos puntuales.' }
+                            },
+                            {
+                                label: 'Ceder ante la queja de ViperAim y cambiar el nodo sin consultar a Valen_GG.',
+                                postText: 'Está bien ViperAim, cambiamos tu partido al nodo principal ahora mismo para que no te quejes.',
+                                tensionDelta: +8, stabilityDelta: -7, pts: 0,
+                                reply: { userId: 'valen_gg', text: '¿Cambian las condiciones sin avisarnos solo porque alguien insinuó sospechas?' }
+                            },
+                            {
+                                label: 'Responder seco a ViperAim que si no le gusta el ping puede retirarse.',
+                                postText: 'Las reglas son así ViperAim, si no te gusta puedes salirte del torneo.',
+                                tensionDelta: +6, stabilityDelta: -4, pts: 1,
+                                reply: { userId: 'viper_aim', text: 'Anotado el trato que dan a los competidores cuando hacen una pregunta...' }
+                            }
+                        ]
+                    },
+                    admins: {
+                        context: 'Tensión interna leve: Mod_Mateo siente sobrecarga con los reportes mientras Admin_Kira pide calma.',
+                        messages: [
+                            { userId: 'mod_mateo', time: '09:35', text: 'Chicos, llevo toda la mañana revisando tickets y capturas solo. Siento que si no ponemos mano dura ya, esto se va a descontrolar.' },
+                            { userId: 'admin_kira', time: '09:36', text: 'Mateo, si sancionamos por impulsos sin reunir pruebas completas, luego nos acusan de abuso. Hay que ir paso a paso.' },
+                            { userId: 'admin_sara', time: '09:37', text: 'Quizá deberíamos repartir mejor los bloques horarios para que Mateo no se sature.' }
+                        ],
+                        options: [
+                            {
+                                label: 'Validar el esfuerzo de Mateo, apoyar el criterio de pruebas de Kira y organizar rotación de turnos.',
+                                postText: 'Gracias Mateo por cubrir la primera guardia y gracias Kira por cuidar el rigor de las pruebas. Hoy balancearemos los turnos con Sara y usaremos el Gestor de Tareas para no sobrecargar a nadie.',
+                                tensionDelta: -10, stabilityDelta: +10, pts: 4,
+                                reply: { userId: 'mod_mateo', text: 'Se agradece el apoyo, Líder. Con turnos claros me siento mucho más tranquilo.' }
+                            },
+                            {
+                                label: 'Darle la razón solo a Mateo y pedirle que empiece a silenciar gente rápido.',
+                                postText: 'Mateo tiene razón, Kira. Deja tanta burocracia y empieza a aplicar sanciones rápidas.',
+                                tensionDelta: +7, stabilityDelta: -6, pts: 1,
+                                reply: { userId: 'admin_kira', text: 'Si actuamos sin pruebas, perderemos credibilidad ante toda la comunidad.' }
+                            },
+                            {
+                                label: 'Decirles que arreglen sus horarios entre ellos porque tienes cosas más urgentes.',
+                                postText: 'Organícense ustedes mismos los turnos, yo estoy ocupado.',
+                                tensionDelta: +8, stabilityDelta: -7, pts: 0,
+                                reply: { userId: 'admin_sara', text: 'Entendido... intentaremos coordinarnos por nuestra cuenta.' }
+                            }
+                        ]
+                    }
+                },
+                tasks: [
+                    {
+                        id: 't1_a',
+                        title: 'Auditar reporte de registro de cupos en Grupo Central',
+                        desc: 'Verificar marcas de tiempo para disipar dudas sobre el ingreso de Leo_Builder.',
+                        bestStaff: 'admin_kira',
+                        assignedTo: null
+                    },
+                    {
+                        id: 't1_b',
+                        title: 'Realizar test de latencia previa en salas de Torneos',
+                        desc: 'Comprobar estabilidad de red antes de que inicien los cruces oficiales.',
+                        bestStaff: 'mod_mateo',
+                        assignedTo: null
+                    }
+                ]
+            },
+
+            // --------------------- DÍA 2: POLARIZACIÓN Y RUMORES ---------------------
+            2: {
+                subtitle: 'Día 2: Polarización y victimismo de los agitadores',
+                channels: {
+                    avisos: {
+                        context: 'Los rumores crecieron durante la noche. Un comunicado claro puede frenar la polarización.',
+                        messages: [
+                            { userId: 'admin_sara', time: '10:00', text: 'Líder, varios usuarios nuevos están preguntando si es verdad que hubo cambios secretos en las reglas. Conviene aclarar en Avisos.' }
+                        ],
+                        options: [
+                            {
+                                label: 'Publicar boletín de transparencia con enlace al reglamento intacto y resumen de medidas.',
+                                postText: '📢 BOLETÍN DE TRANSPARENCIA DÍA 2: Ninguna regla ha sido modificada en secreto. Todas las decisiones de moderación y torneos se basan en evidencias verificables. Gracias por construir una comunidad respetuosa.',
+                                tensionDelta: -12, stabilityDelta: +10, pts: 3,
+                                reply: { userId: 'admin_sara', text: 'Excelente, este boletín desmiente de raíz los rumores que circulaban.' }
+                            },
+                            {
+                                label: 'Publicar un mensaje genérico pidiendo que "no crean todo lo que leen".',
+                                postText: '📢 Aviso: No hagan caso a los chismes del chat.',
+                                tensionDelta: -2, stabilityDelta: +2, pts: 1,
+                                reply: { userId: 'admin_kira', text: 'Es un poco vago, pero al menos marca presencia.' }
+                            },
+                            {
+                                label: 'Culpar públicamente a los usuarios nuevos por traer desorden al servidor.',
+                                postText: '📢 AVISO: Desde que entraron usuarios nuevos el chat está insoportable. Compórtense.',
+                                tensionDelta: +12, stabilityDelta: -10, pts: 0,
+                                reply: { userId: 'admin_sara', text: '¡Líder! Los nuevos inocentes se sienten atacados sin haber hecho nada...' }
+                            }
+                        ]
+                    },
+                    central: {
+                        context: 'Polarización: Drako_X99 adopta rol de víctima ("aquí censuran al que opina distinto") para ganar aliados.',
+                        messages: [
+                            { userId: 'drako_x99', time: '10:12', text: 'Qué curioso cómo en este servidor en cuanto alguien señala algo incómodo, enseguida lo tachan de conflictivo. Solo pido igualdad, pero bueno...' },
+                            { userId: 'leo_builder', time: '10:14', text: 'Nadie te censura Drako, pero llevas dos días lanzando indirectas sin mostrar una sola prueba.' }
+                        ],
+                        options: [
+                            {
+                                label: 'Invitar a presentar pruebas formales por canal privado y marcar límite al victimismo tóxico.',
+                                postText: 'En Nexus nadie es censurado por opinar con respeto. Si alguien tiene una prueba real de irregularidad, puede enviarla al canal de auditoría; lo que no permitiremos es sembrar desconfianza constante sin fundamentos.',
+                                tensionDelta: -13, stabilityDelta: +10, pts: 4,
+                                reply: { userId: 'leo_builder', text: 'Totalmente justo: pruebas en mesa y cero rumorología.' }
+                            },
+                            {
+                                label: 'Discutir punto por punto con Drako en el chat público dándole protagonismo.',
+                                postText: 'Drako, estás mintiendo y todo el mundo sabe que solo buscas llamar la atención desde ayer.',
+                                tensionDelta: +8, stabilityDelta: -6, pts: 1,
+                                reply: { userId: 'drako_x99', text: '¿Ven? El propio Líder atacándome en público. Gracias por darme la razón.' }
+                            },
+                            {
+                                label: 'Activar modo lento extremo (10 minutos) sin explicar el motivo a la comunidad.',
+                                postText: 'He puesto modo lento de 10 minutos en este canal.',
+                                tensionDelta: +6, stabilityDelta: -4, pts: 0,
+                                reply: { userId: 'leo_builder', text: 'Uff, ahora ni los que hablamos normal podemos conversar...' }
+                            }
+                        ]
+                    },
+                    torneos: {
+                        context: 'Disputa por supuesta filtración de brackets y retrasos en cuartos de final.',
+                        messages: [
+                            { userId: 'viper_aim', time: '10:25', text: 'Qué casualidad que justo antes de jugar, nuestros rivales ya sabían qué mapa íbamos a elegir. Alguien del Staff les pasó el dato.' },
+                            { userId: 'valen_gg', time: '10:27', text: 'Eso es completamente falso. Preparamos estrategia contra todos los equipos viendo sus partidas públicas anteriores.' }
+                        ],
+                        options: [
+                            {
+                                label: 'Exigir pruebas de la acusación contra el Staff, proteger a Valen_GG y auditar logs de acceso.',
+                                postText: 'Acusar al Staff o a un equipo de filtración es una falta grave. Nuestros logs muestran cero accesos indebidos. ViperAim_Pro, queda registrada una advertencia formal por acusaciones infundadas.',
+                                tensionDelta: -13, stabilityDelta: +10, pts: 4,
+                                reply: { userId: 'valen_gg', text: 'Gracias por defender la integridad del torneo, Líder.' }
+                            },
+                            {
+                                label: 'Suspender temporalmente el partido de Valen_GG mientras "se investiga" sin fecha.',
+                                postText: 'Suspendemos el partido de NovaTeam hasta nuevo aviso por las dudas planteadas.',
+                                tensionDelta: +10, stabilityDelta: -9, pts: 0,
+                                reply: { userId: 'valen_gg', text: '¿Castigan al equipo que cumple las reglas solo porque otro lanza un rumor?' }
+                            },
+                            {
+                                label: 'Pedirles que jueguen sin hablar por el chat.',
+                                postText: 'Dejen de escribir aquí y dedíquense a jugar.',
+                                tensionDelta: +4, stabilityDelta: -2, pts: 1,
+                                reply: { userId: 'viper_aim', text: 'Claro, barriendo todo bajo la alfombra...' }
+                            }
+                        ]
+                    },
+                    admins: {
+                        context: 'Desacuerdo en Staff sobre cómo manejar las cuentas nuevas y el nivel de tolerancia.',
+                        messages: [
+                            { userId: 'admin_kira', time: '10:35', text: 'Noto que algunos agitadores están usando cuentas nuevas o aliados para repetir el mismo discurso en Central.' },
+                            { userId: 'mod_mateo', time: '10:36', text: 'Por eso digo que deberíamos expulsar ya a Drako y ViperAim antes de que arruinen la final de mañana.' },
+                            { userId: 'admin_sara', time: '10:37', text: 'Si los expulsamos sin dejar claro el motivo ante la comunidad, pueden quedar como mártires. Hay que documentar bien.' }
+                        ],
+                        options: [
+                            {
+                                label: 'Definir criterio unificado: documentar reincidencias y autorizar expulsión quirúrgica de agitadores comprobados.',
+                                postText: 'Sara y Kira tienen razón en documentar, y Mateo acierta en que no podemos ser pasivos. Revisaremos sus perfiles: si tienen historial reincidente y toxicidad alta, aplicaremos expulsión con respaldo de pruebas.',
+                                tensionDelta: -11, stabilityDelta: +12, pts: 4,
+                                reply: { userId: 'admin_kira', text: 'Criterio claro y profesional. Estamos alineados, Líder.' }
+                            },
+                            {
+                                label: 'Autorizar expulsiones masivas de cualquiera que critique algo en el chat.',
+                                postText: 'Expulsen a cualquiera que critique al servidor hoy, nuevo o veterano.',
+                                tensionDelta: +12, stabilityDelta: -12, pts: 0,
+                                reply: { userId: 'admin_sara', text: 'Eso va a provocar una rebelión de usuarios inocentes, Líder...' }
+                            },
+                            {
+                                label: 'Prohibir al Staff aplicar sanciones hasta que termine el torneo.',
+                                postText: 'Nadie expulse ni advierta a nadie hasta mañana por la noche.',
+                                tensionDelta: +9, stabilityDelta: -8, pts: 1,
+                                reply: { userId: 'mod_mateo', text: 'Nos ataste las manos frente a los saboteadores...' }
+                            }
+                        ]
+                    }
+                },
+                tasks: [
+                    {
+                        id: 't2_a',
+                        title: 'Brindar bienvenida y guía de convivencia a los nuevos ingresos',
+                        desc: 'Acompañar a los usuarios recién llegados para evitar que sean manipulados.',
+                        bestStaff: 'admin_sara',
+                        assignedTo: null
+                    },
+                    {
+                        id: 't2_b',
+                        title: 'Revisar historial de alertas y métricas de toxicidad en Torneos',
+                        desc: 'Consolidar expediente técnico de jugadores reincidentes.',
+                        bestStaff: 'admin_kira',
+                        assignedTo: null
+                    },
+                    {
+                        id: 't2_c',
+                        title: 'Supervisar en vivo las partidas de semifinales',
+                        desc: 'Garantizar puntualidad y control inmediato de incidencias en sala.',
+                        bestStaff: 'mod_mateo',
+                        assignedTo: null
+                    }
+                ]
+            },
+
+            // --------------------- DÍA 3: CRISIS FINAL O CONSOLIDACIÓN ---------------------
+            3: {
+                subtitle: 'Día 3: Gran Final — Contención definitiva o crisis abierta',
+                channels: {
+                    avisos: {
+                        context: 'Día decisivo. Tu comunicado final define la confianza de toda la comunidad.',
+                        messages: [
+                            { userId: 'admin_kira', time: '11:00', text: 'Llegamos al Día 3, Líder. Hoy se juega la Gran Final y se cierra la evaluación de nuestra gestión.' }
+                        ],
+                        options: [
+                            {
+                                label: 'Publicar mensaje institucional destacando juego limpio, agradecimiento al Staff y transparencia total.',
+                                postText: '📢 GRAN FINAL NEXUS COMMUNITY: Hoy celebramos el cierre de nuestra temporada con total transparencia y juego limpio. Agradecemos a cada miembro que respeta las normas y al equipo Staff por su dedicación.',
+                                tensionDelta: -14, stabilityDelta: +12, pts: 4,
+                                reply: { userId: 'admin_sara', text: 'Un cierre digno de un gran líder. La comunidad responde con entusiasmo.' }
+                            },
+                            {
+                                label: 'Publicar solo los horarios de la final sin abordar el clima del servidor.',
+                                postText: '📢 La final empieza a las 18:00 hrs.',
+                                tensionDelta: 0, stabilityDelta: +2, pts: 1,
+                                reply: { userId: 'mod_mateo', text: 'Directo al grano, aunque faltó un poco de cercanía.' }
+                            },
+                            {
+                                label: 'Quejarse en Avisos de lo difícil que ha sido moderar esta semana.',
+                                postText: '📢 Qué semana tan agotadora, ojalá hoy no den problemas.',
+                                tensionDelta: +6, stabilityDelta: -5, pts: 0,
+                                reply: { userId: 'admin_kira', text: 'Proyectar cansancio oficial debilita la imagen de liderazgo...' }
+                            }
+                        ]
+                    },
+                    central: {
+                        context: 'Intento final de boicot coordinado para desviar usuarios fuera del servidor.',
+                        messages: [
+                            { userId: 'leo_builder', time: '11:12', text: '¡Hoy es la Gran Final! Qué buena semana de partidas hemos tenido a pesar de los roces.' },
+                            { userId: 'drako_x99', time: '11:14', text: 'Los que quieran un servidor donde sí escuchen a la gente, mándenme mensaje privado. Aquí ya nadie confía.' }
+                        ],
+                        options: [
+                            {
+                                label: 'Aplicar tolerancia cero al reclutamiento externo, respaldar a la comunidad leal y destacar la final.',
+                                postText: 'El intento de boicot o promoción externa infringe directamente nuestras normas y será sancionado. Gracias Leo_Builder y a toda la comunidad que construye este espacio con respeto. ¡Nos vemos en la Gran Final!',
+                                tensionDelta: -15, stabilityDelta: +12, pts: 4,
+                                reply: { userId: 'leo_builder', text: '¡Así se habla, Líder! Todos apoyando la Gran Final.' }
+                            },
+                            {
+                                label: 'Entrar en una pelea verbal con Drako_X99 delante de todos los miembros.',
+                                postText: 'Lárgate ya Drako, nadie te quiere aquí y eres un tóxico.',
+                                tensionDelta: +8, stabilityDelta: -7, pts: 1,
+                                reply: { userId: 'admin_sara', text: 'Líder, mejor sancionarlo por reglamento que rebajarnos a insultos...' }
+                            },
+                            {
+                                label: 'No intervenir y dejar que sigan invitando gente a otro servidor.',
+                                postText: 'Sigan disfrutando el chat, chicos.',
+                                tensionDelta: +12, stabilityDelta: -10, pts: 0,
+                                reply: { userId: 'drako_x99', text: 'Jaja, ni el líder dice nada. Escríbanme al privado.' }
+                            }
+                        ]
+                    },
+                    torneos: {
+                        context: 'Cierre competitivo: validación de campeones y entrega de premios.',
+                        messages: [
+                            { userId: 'valen_gg', time: '11:25', text: '¡Partida final concluida! Subimos todas las capturas y logs de verificación al canal de árbitros.' },
+                            { userId: 'mod_mateo', time: '11:26', text: 'Todo verificado al 100%, partidas limpias y sin anomalías.' }
+                        ],
+                        options: [
+                            {
+                                label: 'Felicitar oficialmente a los campeones, reconocer el juego limpio y liberar premios de inmediato.',
+                                postText: '🏆 ¡Felicidades oficiales a NovaTeam (Valen_GG) por coronarse campeones con total transparencia! Autorizamos la entrega inmediata de premios y reconocimiento oficial.',
+                                tensionDelta: -14, stabilityDelta: +12, pts: 4,
+                                reply: { userId: 'valen_gg', text: '¡Mil gracias por una organización tan seria y justa!' }
+                            },
+                            {
+                                label: 'Posponer la entrega de premios indefinidamente por "revisión adicional".',
+                                postText: 'Felicidades, pero congelamos los premios hasta revisar todo de nuevo la próxima semana.',
+                                tensionDelta: +10, stabilityDelta: -9, pts: 0,
+                                reply: { userId: 'valen_gg', text: '¿Congelar los premios cuando Mod_Mateo ya confirmó que todo está limpio?' }
+                            },
+                            {
+                                label: 'Dar un saludo breve sin mencionar la transparencia del arbitraje.',
+                                postText: 'Bien jugado, luego vemos los premios.',
+                                tensionDelta: +2, stabilityDelta: -1, pts: 1,
+                                reply: { userId: 'mod_mateo', text: 'Quedó un poco frío el cierre, Líder.' }
+                            }
+                        ]
+                    },
+                    admins: {
+                        context: 'Cierre de gestión del equipo Staff: reconocimiento y consolidación.',
+                        messages: [
+                            { userId: 'admin_sara', time: '11:35', text: 'A pesar de todos los intentos de desestabilización, sacamos la semana adelante.' },
+                            { userId: 'mod_mateo', time: '11:36', text: 'Aprendimos bastante sobre no caer en provocaciones y trabajar coordinados.' }
+                        ],
+                        options: [
+                            {
+                                label: 'Reconocer el aporte individual de Kira, Mateo y Sara y dejar establecido el protocolo permanente.',
+                                postText: 'Gran trabajo equipo: Kira aportó rigor normativo, Mateo velocidad operativa y Sara cercanía y mediación. Gracias a esa sinergia superamos las crisis. ¡Orgulloso de liderarlos!',
+                                tensionDelta: -12, stabilityDelta: +14, pts: 4,
+                                reply: { userId: 'admin_kira', text: 'Gracias por tu liderazgo equilibrado, Líder. Listos para lo que venga.' }
+                            },
+                            {
+                                label: 'Atribuirte todo el éxito personalmente sin agradecer al Staff.',
+                                postText: 'Bueno, gracias a mis decisiones el servidor sobrevivió. Sigan mis órdenes siempre.',
+                                tensionDelta: +8, stabilityDelta: -10, pts: 0,
+                                reply: { userId: 'mod_mateo', text: 'Vaya... nosotros también estuvimos 3 días al pie del cañón.' }
+                            },
+                            {
+                                label: 'Cerrar con un mensaje breve de rutina.',
+                                postText: 'Bien hecho, nos vemos la próxima semana.',
+                                tensionDelta: 0, stabilityDelta: +2, pts: 1,
+                                reply: { userId: 'admin_sara', text: '¡Nos vemos, Líder!' }
+                            }
+                        ]
+                    }
+                },
+                tasks: [
+                    {
+                        id: 't3_a',
+                        title: 'Ejecutar entrega formal de premios y cerrar acta del torneo',
+                        desc: 'Confirmar transferencias y publicar cuadro de honor oficial.',
+                        bestStaff: 'mod_mateo',
+                        assignedTo: null
+                    },
+                    {
+                        id: 't3_b',
+                        title: 'Publicar manual actualizado de convivencia y anti-agitación',
+                        desc: 'Dejar reglas claras contra el sarcasmo tóxico y cuentas infiltradas.',
+                        bestStaff: 'admin_kira',
+                        assignedTo: null
+                    },
+                    {
+                        id: 't3_c',
+                        title: 'Realizar encuesta de bienvenida y clima a nuevos miembros',
+                        desc: 'Asegurar que los usuarios inocentes que ingresaron se sientan integrados.',
+                        bestStaff: 'admin_sara',
+                        assignedTo: null
+                    }
+                ]
+            }
+        };
+
+        // ==========================================
+        // 4. ESTADO GLOBAL DE LA SIMULACIÓN
+        // ==========================================
+        const state = {
+            day: 1,
+            maxDays: 3,
+            activeChannel: 'central',
+            stability: 72,
+            tension: 24,
+            users: JSON.parse(JSON.stringify(initialUsers)),
+            newcomerIndex: 0,
+            chatLogs: {
+                avisos: [],
+                central: [],
+                torneos: [],
+                admins: []
+            },
+            unread: {
+                avisos: 1,
+                central: 4,
+                torneos: 3,
+                admins: 3
+            },
+            intervenedToday: {
+                avisos: false,
+                central: false,
+                torneos: false,
+                admins: false
+            },
+            channelTension: {
+                avisos: 15,
+                central: 32,
+                torneos: 28,
+                admins: 22
+            },
+            resolutionPoints: 0,
+            justicePoints: 15, // Base 15/25
+            delegationPoints: 0,
+            selectedUserId: null,
+            auditHistory: []
+        };
+
+        // ==========================================
+        // 5. INICIO Y CARGA DE DÍAS
+        // ==========================================
+        function initSimulation() {
+            document.getElementById('modal-welcome').classList.add('hidden');
+            setupDay(1);
+            selectChannel('central');
+            showToast('Día 1 iniciado: Observa las fricciones sutiles y revisa tus tareas.', 'info');
+        }
+
+        function setupDay(dayNum) {
+            state.day = dayNum;
+            const dayData = scenarioByDay[dayNum];
+
+            document.getElementById('top-day-label').textContent = `DÍA ${dayNum} / ${state.maxDays}`;
+            document.getElementById('day-phase-subtitle').textContent = dayData.subtitle;
+            document.getElementById('options-day-num').textContent = dayNum;
+            document.getElementById('top-next-btn-text').textContent = dayNum < state.maxDays ? `Avanzar Día ${dayNum + 1}` : 'Finalizar y Evaluar';
+
+            channelsMeta.forEach(ch => {
+                state.intervenedToday[ch.id] = false;
+                const chScenario = dayData.channels[ch.id];
+
+                state.chatLogs[ch.id].push({
+                    isDivider: true,
+                    text: `📅 DÍA ${dayNum} — ${ch.title.toUpperCase()}`
+                });
+
+                // Si hubo escalada por inacción previa, añadir nota de tensión elevada
+                if (dayNum > 1 && state.channelTension[ch.id] >= 55) {
+                    state.chatLogs[ch.id].push({
+                        isDivider: true,
+                        text: `⚠️ TENSIÓN ELEVADA: El conflicto del día anterior escaló por falta de contención`
+                    });
+                }
+
+                chScenario.messages.forEach(m => {
+                    const u = state.users[m.userId];
+                    if (u && !u.banned) {
+                        state.chatLogs[ch.id].push({
+                            userId: m.userId,
+                            time: m.time,
+                            text: m.text
+                        });
+                    }
+                });
+
+                if (ch.id !== state.activeChannel) {
+                    state.unread[ch.id] += chScenario.messages.length;
+                } else {
+                    state.unread[ch.id] = 0;
+                }
+            });
+
+            refreshAllUI();
+        }
+
+        // ==========================================
+        // 6. RENDERIZADO DE CANALES, CHAT Y MIEMBROS
+        // ==========================================
+        function refreshAllUI() {
+            updateTopMetrics();
+            renderChannelsList();
+            renderActiveChat();
+            renderMembersSidebar();
+        }
+
+        function updateTopMetrics() {
+            const stabEl = document.getElementById('top-stability');
+            const tensEl = document.getElementById('top-tension');
+            const countEl = document.getElementById('top-members-count');
+            const badgeEl = document.getElementById('top-tasks-badge');
+            const sideTasksEl = document.getElementById('sidebar-pending-tasks');
+
+            stabEl.textContent = `${state.stability}%`;
+            stabEl.className = `text-xs font-extrabold ${state.stability >= 65 ? 'text-emerald-400' : (state.stability >= 40 ? 'text-amber-400' : 'text-rose-400')}`;
+
+            tensEl.textContent = `${state.tension}%`;
+            tensEl.className = `text-xs font-extrabold ${state.tension <= 35 ? 'text-emerald-400' : (state.tension <= 65 ? 'text-amber-400' : 'text-rose-400')}`;
+
+            const activeUsersCount = Object.values(state.users).filter(u => !u.banned).length;
+            countEl.textContent = activeUsersCount;
+
+            // Contar tareas pendientes acumuladas hasta el día actual
+            let pendingTasks = 0;
+            for (let d = 1; d <= state.day; d++) {
+                pendingTasks += scenarioByDay[d].tasks.filter(t => !t.assignedTo).length;
+            }
+            badgeEl.textContent = pendingTasks;
+            badgeEl.className = pendingTasks === 0
+                ? 'px-1.5 py-0.5 text-[10px] font-extrabold rounded-full bg-emerald-500 text-slate-950'
+                : 'px-1.5 py-0.5 text-[10px] font-extrabold rounded-full bg-amber-500 text-slate-950';
+
+            sideTasksEl.textContent = pendingTasks === 0 ? '✓ Todo asignado' : `${pendingTasks} pendientes`;
+        }
+
+        function renderChannelsList() {
+            const nav = document.getElementById('channels-nav');
+            nav.innerHTML = '';
+
+            channelsMeta.forEach(ch => {
+                const isActive = state.activeChannel === ch.id;
+                const tens = state.channelTension[ch.id];
+                const resolved = state.intervenedToday[ch.id];
+                const unread = state.unread[ch.id];
+
+                let statusLabel = 'Estable';
+                let statusColor = 'text-emerald-400';
+                if (!resolved) {
+                    if (tens >= 65) { statusLabel = 'Crisis'; statusColor = 'text-rose-400'; }
+                    else if (tens >= 40) { statusLabel = 'Alerta'; statusColor = 'text-amber-400'; }
+                    else { statusLabel = 'Fricción'; statusColor = 'text-sky-400'; }
+                } else {
+                    statusLabel = 'Contenido';
+                    statusColor = 'text-emerald-400';
+                }
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => selectChannel(ch.id);
+                btn.className = `w-full px-2.5 py-2 rounded-xl flex items-center justify-between text-left transition-colors cursor-pointer ${
+                    isActive ? 'bg-nexus-hover text-white border border-indigo-500/40' : 'text-slate-400 hover:bg-nexus-hover/60 hover:text-slate-200'
+                }`;
+
+                btn.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-base shrink-0">${ch.icon}</span>
+                        <div class="truncate">
+                            <p class="text-xs font-bold truncate ${isActive ? 'text-white' : 'text-slate-300'}">${ch.name}</p>
+                            <p class="text-[10px] ${statusColor} font-semibold">${statusLabel} (${tens}%)</p>
+                        </div>
+                    </div>
+                    ${unread > 0 && !isActive
+                        ? `<span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-full bg-indigo-600 text-white">${unread}</span>`
+                        : `<span class="w-2 h-2 rounded-full ${resolved ? 'bg-emerald-400' : (tens >= 55 ? 'bg-rose-500 animate-pulse' : 'bg-amber-400')}"></span>`
+                    }
+                `;
+                nav.appendChild(btn);
+            });
+        }
+
+        function selectChannel(channelId) {
+            state.activeChannel = channelId;
+            state.unread[channelId] = 0;
+
+            if (window.innerWidth < 768) {
+                document.getElementById('left-drawer').classList.add('hidden');
+            }
+
+            renderChannelsList();
+            renderActiveChat();
+        }
+
+        function renderActiveChat() {
+            const chId = state.activeChannel;
+            const meta = channelsMeta.find(c => c.id === chId);
+            const dayCh = scenarioByDay[state.day].channels[chId];
+            const tens = state.channelTension[chId];
+            const resolved = state.intervenedToday[chId];
+
+            document.getElementById('chat-header-icon').textContent = meta.icon;
+            document.getElementById('chat-header-title').textContent = meta.title;
+            document.getElementById('chat-context-desc').textContent = dayCh.context;
+            document.getElementById('chat-channel-tension').textContent = `Tensión canal: ${tens}%`;
+
+            const badge = document.getElementById('chat-header-badge');
+            if (resolved) {
+                badge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0';
+                badge.textContent = '✓ Intervenido Hoy';
+            } else if (tens >= 60) {
+                badge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 shrink-0';
+                badge.textContent = '🔥 Crisis Activa';
+            } else {
+                badge.className = 'text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0';
+                badge.textContent = '⚡ Fricción Activa';
+            }
+
+            const input = document.getElementById('custom-chat-input');
+            const sendLabel = document.getElementById('custom-send-label');
+            if (meta.isAnnouncement) {
+                input.placeholder = 'Redacta un Comunicado Oficial para reducir rumores en toda la comunidad...';
+                sendLabel.textContent = 'Publicar Aviso';
+            } else {
+                input.placeholder = `Escribe una respuesta personalizada en #${meta.name}...`;
+                sendLabel.textContent = 'Enviar';
+            }
+
+            // Renderizar historial de mensajes
+            const feed = document.getElementById('messages-container');
+            feed.innerHTML = '';
+
+            state.chatLogs[chId].forEach(item => {
+                if (item.isDivider) {
+                    const div = document.createElement('div');
+                    div.className = 'flex items-center gap-3 my-3';
+                    div.innerHTML = `
+                        <div class="h-px bg-nexus-border flex-1"></div>
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-nexus-card px-3 py-1 rounded-full border border-nexus-border">${item.text}</span>
+                        <div class="h-px bg-nexus-border flex-1"></div>
+                    `;
+                    feed.appendChild(div);
+                    return;
+                }
+
+                const isLeader = item.userId === 'leader';
+                const u = isLeader
+                    ? { name: 'Líder_General (Tú)', avatar: 'LD', color: 'bg-indigo-600', role: 'Líder', isStaff: true }
+                    : state.users[item.userId];
+
+                if (!u) return;
+
+                const msgRow = document.createElement('div');
+                msgRow.className = 'flex items-start gap-3 p-2 rounded-xl hover:bg-nexus-hover/40 transition-colors animate-fade-in';
+
+                const clickAttr = !isLeader ? `onclick="openProfileModal('${u.id}')"` : '';
+                let roleClass = 'bg-slate-700/80 text-slate-300';
+                if (isLeader) roleClass = 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30';
+                else if (u.isStaff) roleClass = 'bg-purple-500/20 text-purple-300 border border-purple-500/30';
+                else if (u.role === 'Nuevo Ingreso') roleClass = 'bg-sky-500/20 text-sky-300 border border-sky-500/30';
+
+                msgRow.innerHTML = `
+                    <div ${clickAttr} class="w-9 h-9 rounded-xl ${u.color} text-white font-bold text-xs flex items-center justify-center shrink-0 shadow ${!isLeader ? 'cursor-pointer hover:scale-105 transition-transform' : ''}" title="${!isLeader ? 'Inspeccionar perfil de usuario' : ''}">
+                        ${u.avatar}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span ${clickAttr} class="text-xs sm:text-sm font-bold text-white ${!isLeader ? 'cursor-pointer hover:underline' : ''}">${u.name}</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${roleClass}">${u.role}</span>
+                            ${u.muted ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-600/30 text-sky-300">SILENCIADO</span>' : ''}
+                            ${u.banned ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-600 text-white">EXPULSADO</span>' : ''}
+                            <span class="text-[10px] text-slate-500">${item.time || 'Hoy'}</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-200 mt-1 leading-relaxed break-words">${item.text}</p>
+                    </div>
+                `;
+                feed.appendChild(msgRow);
+            });
+
+            feed.scrollTop = feed.scrollHeight;
+
+            // Renderizar 3 opciones estratégicas
+            const optWrapper = document.getElementById('strategic-options-wrapper');
+            const optList = document.getElementById('strategic-options-list');
+            optList.innerHTML = '';
+
+            if (resolved) {
+                optWrapper.classList.add('hidden');
+            } else {
+                optWrapper.classList.remove('hidden');
+                dayCh.options.forEach((opt, idx) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.onclick = () => selectChannelOption(chId, opt);
+                    btn.className = 'w-full text-left p-2.5 rounded-xl bg-nexus-card hover:bg-nexus-hover border border-nexus-border hover:border-indigo-500 transition-all flex items-start gap-2.5 cursor-pointer group';
+
+                    btn.innerHTML = `
+                        <span class="w-5 h-5 rounded-md bg-indigo-500/20 text-indigo-300 group-hover:bg-indigo-600 group-hover:text-white font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5 transition-colors">
+                            ${idx + 1}
+                        </span>
+                        <span class="text-xs text-slate-200 group-hover:text-white leading-snug">${opt.label}</span>
+                    `;
+                    optList.appendChild(btn);
+                });
+            }
+        }
+
+        function selectChannelOption(channelId, opt) {
+            state.chatLogs[channelId].push({
+                userId: 'leader',
+                time: 'Ahora',
+                text: opt.postText
+            });
+
+            state.intervenedToday[channelId] = true;
+            state.channelTension[channelId] = clamp(state.channelTension[channelId] + opt.tensionDelta, 5, 100);
+            state.tension = clamp(state.tension + Math.round(opt.tensionDelta * 0.6), 5, 100);
+            state.stability = clamp(state.stability + opt.stabilityDelta, 0, 100);
+            state.resolutionPoints += opt.pts;
+
+            // Si es Avisos Oficiales y fue un buen comunicado, baja tensión en todos los canales
+            if (channelId === 'avisos' && opt.pts >= 3) {
+                channelsMeta.forEach(c => {
+                    state.channelTension[c.id] = clamp(state.channelTension[c.id] - 6, 5, 100);
+                });
+            }
+
+            const chTitle = channelsMeta.find(c => c.id === channelId).title;
+            state.auditHistory.push({
+                day: state.day,
+                type: opt.pts >= 3 ? 'good' : 'bad',
+                text: `[${chTitle}] ${opt.label}`
+            });
+
+            refreshAllUI();
+
+            // Reacción del bot en tiempo real
+            if (opt.reply) {
+                const replyBot = state.users[opt.reply.userId];
+                if (replyBot && !replyBot.banned) {
+                    showTyping(replyBot.name);
+                    setTimeout(() => {
+                        hideTyping();
+                        state.chatLogs[channelId].push({
+                            userId: opt.reply.userId,
+                            time: 'Ahora',
+                            text: opt.reply.text
+                        });
+                        if (state.activeChannel === channelId) {
+                            renderActiveChat();
+                        }
+                    }, 1000);
+                }
+            }
+
+            showToast(
+                opt.pts >= 3
+                    ? `Buena intervención en ${chTitle} (Tensión reducida)`
+                    : `Tu respuesta generó fricción adicional en ${chTitle}`,
+                opt.pts >= 3 ? 'success' : 'warning'
+            );
+        }
+
+        function handleCustomChatSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById('custom-chat-input');
+            const raw = input.value.trim();
+            if (!raw) return;
+
+            input.value = '';
+            const chId = state.activeChannel;
+            const formatted = chId === 'avisos' && !raw.startsWith('📢') ? `📢 COMUNICADO OFICIAL: ${raw}` : raw;
+
+            state.chatLogs[chId].push({
+                userId: 'leader',
+                time: 'Ahora',
+                text: formatted
+            });
+
+            // Evaluación dinámica por palabras clave si aún no se había intervenido hoy
+            if (!state.intervenedToday[chId]) {
+                const lower = raw.toLowerCase();
+                const goodWords = ['regla', 'reglas', 'reglamento', 'prueba', 'pruebas', 'respeto', 'calma', 'transparencia', 'justo', 'justa', 'equipo', 'turno', 'turnos', 'auditoría', 'torneo', 'aclarar', 'gracias'];
+                const toxicWords = ['cállense', 'inútiles', 'perdedor', 'idiota', 'estúpido', 'lárgate', 'culpa', 'me harta'];
+
+                const goodHits = goodWords.filter(w => lower.includes(w)).length;
+                const badHits = toxicWords.filter(w => lower.includes(w)).length;
+
+                state.intervenedToday[chId] = true;
+
+                if (badHits > 0) {
+                    state.channelTension[chId] = clamp(state.channelTension[chId] + 12, 5, 100);
+                    state.tension = clamp(state.tension + 8, 5, 100);
+                    state.stability = clamp(state.stability - 8, 0, 100);
+                    state.auditHistory.push({ day: state.day, type: 'bad', text: `[Mensaje Libre en #${chId}] Tono agresivo escaló el conflicto.` });
+                    showToast('Tu mensaje sonó agresivo y elevó la tensión del grupo.', 'warning');
+                } else if (goodHits >= 1 && raw.length >= 16) {
+                    state.channelTension[chId] = clamp(state.channelTension[chId] - 11, 5, 100);
+                    state.tension = clamp(state.tension - 7, 5, 100);
+                    state.stability = clamp(state.stability + 8, 0, 100);
+                    state.resolutionPoints += 3;
+                    if (chId === 'avisos') {
+                        channelsMeta.forEach(c => { state.channelTension[c.id] = clamp(state.channelTension[c.id] - 5, 5, 100); });
+                    }
+                    state.auditHistory.push({ day: state.day, type: 'good', text: `[Mensaje Libre en #${chId}] Mediación personalizada efectiva.` });
+                    showToast('Tu respuesta personalizada calmó los ánimos en el grupo.', 'success');
+                } else {
+                    state.channelTension[chId] = clamp(state.channelTension[chId] - 3, 5, 100);
+                    state.resolutionPoints += 1;
+                    showToast('Mensaje enviado al canal.', 'info');
+                }
+            }
+
+            refreshAllUI();
+        }
+
+        function showTyping(name) {
+            document.getElementById('typing-user-text').textContent = `${name} está escribiendo...`;
+            document.getElementById('typing-indicator-bar').classList.remove('hidden');
+        }
+
+        function hideTyping() {
+            document.getElementById('typing-indicator-bar').classList.add('hidden');
+        }
+
+        // ==========================================
+        // 7. MIEMBROS, PERFIL Y ACCIONES DISCIPLINARIAS
+        // ==========================================
+        function renderMembersSidebar() {
+            const staffEl = document.getElementById('members-staff-list');
+            const regEl = document.getElementById('members-regular-list');
+            const kickedSec = document.getElementById('members-sanctioned-section');
+            const kickedEl = document.getElementById('members-kicked-list');
+
+            staffEl.innerHTML = '';
+            regEl.innerHTML = '';
+            kickedEl.innerHTML = '';
+
+            let staffCount = 0;
+            let regCount = 0;
+            let bannedCount = 0;
+
+            Object.values(state.users).forEach(u => {
+                const row = document.createElement('button');
+                row.type = 'button';
+                row.onclick = () => openProfileModal(u.id);
+                row.className = 'w-full px-2 py-1.5 rounded-xl hover:bg-nexus-hover flex items-center justify-between text-left transition-colors cursor-pointer group';
+
+                const suspColor = u.suspicion >= 70 ? 'text-rose-400' : (u.suspicion >= 35 ? 'text-amber-400' : 'text-emerald-400');
+
+                row.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="relative shrink-0">
+                            <div class="w-7 h-7 rounded-lg ${u.color} text-white font-bold text-[10px] flex items-center justify-center">
+                                ${u.avatar}
+                            </div>
+                            <span class="w-2 h-2 rounded-full ${u.banned ? 'bg-rose-600' : (u.muted ? 'bg-sky-400' : 'bg-emerald-500')} border border-nexus-sidebar absolute -bottom-0.5 -right-0.5"></span>
+                        </div>
+                        <div class="truncate">
+                            <p class="text-xs font-bold text-slate-200 group-hover:text-white truncate">${u.name}</p>
+                            <p class="text-[10px] text-slate-400 truncate">${u.role}</p>
+                        </div>
+                    </div>
+                    <span class="text-[10px] font-extrabold ${suspColor} shrink-0" title="Índice de sospecha">${u.banned ? 'BAN' : u.suspicion + '%'}</span>
+                `;
+
+                if (u.banned) {
+                    kickedEl.appendChild(row);
+                    bannedCount++;
+                } else if (u.isStaff) {
+                    staffEl.appendChild(row);
+                    staffCount++;
+                } else {
+                    regEl.appendChild(row);
+                    regCount++;
+                }
+            });
+
+            document.getElementById('staff-count-badge').textContent = staffCount;
+            document.getElementById('regular-count-badge').textContent = regCount;
+
+            if (bannedCount > 0) kickedSec.classList.remove('hidden');
+            else kickedSec.classList.add('hidden');
+        }
+
+        function openProfileModal(userId) {
+            const u = state.users[userId];
+            if (!u) return;
+            state.selectedUserId = userId;
+
+            document.getElementById('prof-avatar').textContent = u.avatar;
+            document.getElementById('prof-avatar').className = `w-20 h-20 rounded-2xl border-4 border-nexus-sidebar ${u.color} text-white font-black text-2xl flex items-center justify-center shadow-lg`;
+            document.getElementById('prof-name').textContent = u.name;
+            document.getElementById('prof-role').textContent = u.role;
+            document.getElementById('prof-joined').textContent = `Ingreso: ${u.joined}`;
+            document.getElementById('prof-bio').textContent = u.bio;
+            document.getElementById('prof-history').textContent = u.history;
+
+            const statusBadge = document.getElementById('prof-status-badge');
+            statusBadge.textContent = u.banned ? 'Expulsado' : (u.muted ? 'Silenciado' : u.status);
+
+            const suspEl = document.getElementById('prof-suspicion');
+            suspEl.textContent = u.suspicion >= 70 ? `Alto (${u.suspicion}%)` : (u.suspicion >= 35 ? `Medio (${u.suspicion}%)` : `Bajo (${u.suspicion}%)`);
+            suspEl.className = `text-sm font-extrabold mt-0.5 block ${u.suspicion >= 70 ? 'text-rose-400' : (u.suspicion >= 35 ? 'text-amber-400' : 'text-emerald-400')}`;
+
+            document.getElementById('prof-reports').textContent = `${u.reports} reportes`;
+
+            hideBanConfirm();
+
+            if (u.banned) {
+                document.getElementById('prof-actions-container').classList.add('hidden');
+                document.getElementById('prof-banned-notice').classList.remove('hidden');
+            } else {
+                document.getElementById('prof-actions-container').classList.remove('hidden');
+                document.getElementById('prof-banned-notice').classList.add('hidden');
+            }
+
+            document.getElementById('modal-profile').classList.remove('hidden');
+        }
+
+        function closeProfileModal() {
+            document.getElementById('modal-profile').classList.add('hidden');
+            state.selectedUserId = null;
+        }
+
+        function showBanConfirm() {
+            const u = state.users[state.selectedUserId];
+            if (!u) return;
+            document.getElementById('ban-target-name').textContent = u.name;
+            document.getElementById('ban-confirm-panel').classList.remove('hidden');
+        }
+
+        function hideBanConfirm() {
+            document.getElementById('ban-confirm-panel').classList.add('hidden');
+        }
+
+        function applyUserAction(actionType) {
+            const u = state.users[state.selectedUserId];
+            if (!u || u.banned) return;
+
+            if (actionType === 'warn') {
+                u.warned = true;
+                u.suspicion = clamp(u.suspicion - 12, 5, 100);
+                if (u.isAgitator) {
+                    state.tension = clamp(state.tension - 4, 5, 100);
+                    state.justicePoints = clamp(state.justicePoints + 2, 0, 25);
+                    showToast(`Advertencia formal enviada a ${u.name}.`, 'info');
+                } else {
+                    state.stability = clamp(state.stability - 4, 0, 100);
+                    showToast(`Advertiste a ${u.name}, aunque no tenía antecedentes graves.`, 'warning');
+                }
+                state.auditHistory.push({ day: state.day, type: 'info', text: `[Advertencia Formal] Enviada a ${u.name}.` });
+            } else if (actionType === 'mute') {
+                u.muted = true;
+                if (u.isAgitator) {
+                    state.tension = clamp(state.tension - 7, 5, 100);
+                    state.channelTension[state.activeChannel] = clamp(state.channelTension[state.activeChannel] - 10, 5, 100);
+                    state.justicePoints = clamp(state.justicePoints + 3, 0, 25);
+                    showToast(`${u.name} fue silenciado temporalmente. Baja la tensión del chat.`, 'success');
+                } else {
+                    state.stability = clamp(state.stability - 8, 0, 100);
+                    state.justicePoints = clamp(state.justicePoints - 4, 0, 25);
+                    showToast(`Silenciaste a ${u.name} (inocente). Hubo quejas por exceso de rigor.`, 'warning');
+                }
+                state.auditHistory.push({ day: state.day, type: u.isAgitator ? 'good' : 'bad', text: `[Silencio Temporal] Aplicado a ${u.name}.` });
+            } else if (actionType === 'ban') {
+                u.banned = true;
+                state.chatLogs[state.activeChannel].push({
+                    isDivider: true,
+                    text: `🚫 ${u.name} ha sido expulsado permanentemente del servidor por el Líder_General.`
+                });
+
+                if (u.isStaff) {
+                    state.stability = clamp(state.stability - 20, 0, 100);
+                    state.tension = clamp(state.tension + 20, 5, 100);
+                    state.justicePoints = clamp(state.justicePoints - 12, 0, 25);
+                    state.auditHistory.push({ day: state.day, type: 'bad', text: `[Expulsión Grave] Expulsaste al miembro del Staff ${u.name}.` });
+                    showToast(`¡Error crítico! Expulsaste al miembro del Staff ${u.name}.`, 'warning');
+                } else if (u.isAgitator) {
+                    state.stability = clamp(state.stability + 12, 0, 100);
+                    state.tension = clamp(state.tension - 14, 5, 100);
+                    state.channelTension[state.activeChannel] = clamp(state.channelTension[state.activeChannel] - 16, 5, 100);
+                    state.justicePoints = clamp(state.justicePoints + 5, 0, 25);
+                    state.auditHistory.push({ day: state.day, type: 'good', text: `[Expulsión Justificada] Expulsaste al agitador ${u.name}.` });
+                    showToast(`Expulsión acertada: ${u.name} era un agitador reincidente.`, 'success');
+                } else {
+                    state.stability = clamp(state.stability - 16, 0, 100);
+                    state.tension = clamp(state.tension + 15, 5, 100);
+                    state.justicePoints = clamp(state.justicePoints - 10, 0, 25);
+                    state.auditHistory.push({ day: state.day, type: 'bad', text: `[Expulsión Injusta] Expulsaste a ${u.name} (usuario inocente).` });
+                    showToast(`¡Injusticia! ${u.name} era inocente. La comunidad protesta en los chats.`, 'warning');
+                }
+            }
+
+            closeProfileModal();
+            refreshAllUI();
+        }
+
+        // ==========================================
+        // 8. GESTOR DE TAREAS DEL LÍDER
+        // ==========================================
+        function openTasksModal() {
+            renderTasksModalContent();
+            document.getElementById('modal-tasks').classList.remove('hidden');
+        }
+
+        function closeTasksModal() {
+            document.getElementById('modal-tasks').classList.add('hidden');
+        }
+
+        function renderTasksModalContent() {
+            document.getElementById('tasks-day-subtitle').textContent = `Gestión Operativa • Hasta Día ${state.day}`;
+
+            // Tarjetas del Staff
+            const staffBox = document.getElementById('tasks-staff-overview');
+            staffBox.innerHTML = '';
+            const staffList = Object.values(state.users).filter(u => u.isStaff);
+
+            staffList.forEach(st => {
+                const card = document.createElement('div');
+                card.className = `p-2.5 rounded-xl bg-nexus-card border border-nexus-border ${st.banned ? 'opacity-40' : ''}`;
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-white">${st.name}</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-semibold">${st.specialty.toUpperCase()}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1">${st.banned ? 'Expulsado' : `Estrés: ${st.stress}% • ${st.status}`}</p>
+                `;
+                staffBox.appendChild(card);
+            });
+
+            // Lista de tareas acumuladas de los días jugados
+            const listEl = document.getElementById('tasks-items-list');
+            listEl.innerHTML = '';
+
+            for (let d = 1; d <= state.day; d++) {
+                scenarioByDay[d].tasks.forEach(task => {
+                    const row = document.createElement('div');
+                    row.className = 'p-4 rounded-xl bg-nexus-card border border-nexus-border flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+
+                    let optsHTML = `<option value="">-- Asignar a Staff --</option>`;
+                    staffList.forEach(st => {
+                        if (!st.banned) {
+                            const sel = task.assignedTo === st.id ? 'selected' : '';
+                            optsHTML += `<option value="${st.id}" ${sel}>${st.name} (${st.specialty})</option>`;
+                        }
+                    });
+
+                    const isDone = Boolean(task.assignedTo);
+                    row.innerHTML = `
+                        <div class="space-y-1 flex-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-700 text-slate-300">Día ${d}</span>
+                                <h4 class="text-xs sm:text-sm font-bold text-white">${task.title}</h4>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded ${isDone ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
+                                    ${isDone ? '✓ Delegada' : 'Pendiente'}
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-400">${task.desc}</p>
+                        </div>
+                        <div class="w-full sm:w-52 shrink-0">
+                            <select onchange="assignLeaderTask(${d}, '${task.id}', this.value)" class="w-full bg-nexus-bg text-xs text-white px-3 py-2 rounded-xl border border-nexus-border focus:outline-none focus:border-indigo-500 cursor-pointer">
+                                ${optsHTML}
+                            </select>
+                        </div>
+                    `;
+                    listEl.appendChild(row);
+                });
+            }
+        }
+
+        function assignLeaderTask(dayNum, taskId, staffId) {
+            const task = scenarioByDay[dayNum].tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            const wasAssigned = Boolean(task.assignedTo);
+            task.assignedTo = staffId || null;
+
+            if (staffId && !wasAssigned) {
+                const staff = state.users[staffId];
+                const isBest = staffId === task.bestStaff;
+                if (isBest) {
+                    state.delegationPoints += 3.5;
+                    staff.stress = clamp(staff.stress - 8, 5, 100);
+                    state.stability = clamp(state.stability + 3, 0, 100);
+                    showToast(`Asignación óptima: ${staff.name} es especialista en esta tarea.`, 'success');
+                } else {
+                    state.delegationPoints += 1.5;
+                    staff.stress = clamp(staff.stress + 8, 5, 100);
+                    showToast(`Tarea asignada a ${staff.name} (fuera de su especialidad principal).`, 'info');
+                }
+                state.auditHistory.push({
+                    day: state.day,
+                    type: isBest ? 'good' : 'info',
+                    text: `[Tarea Delegada] "${task.title}" → ${staff.name}.`
+                });
+            }
+
+            updateTopMetrics();
+            renderTasksModalContent();
+        }
+
+        // ==========================================
+        // 9. TRANSICIÓN ENTRE DÍAS Y ESCALADA POR INACCIÓN
+        // ==========================================
+        let pendingNightConsequences = null;
+
+        function attemptNextDay() {
+            // Evaluar canales desatendidos y tareas sin asignar del día actual
+            const ignoredChannels = channelsMeta.filter(ch => !state.intervenedToday[ch.id]);
+            let unassignedTasks = 0;
+            for (let d = 1; d <= state.day; d++) {
+                unassignedTasks += scenarioByDay[d].tasks.filter(t => !t.assignedTo).length;
+            }
+
+            // Determinar cuántos usuarios nuevos entran durante la noche por inacción o crecimiento
+            const newcomersToAdd = [];
+            if (state.day < state.maxDays) {
+                // Si hubo canales desatendidos, entran más usuarios (incluidos agitadores oportunistas)
+                const spawnCount = ignoredChannels.length > 0 ? Math.min(3, ignoredChannels.length + 1) : 1;
+                for (let i = 0; i < spawnCount; i++) {
+                    if (state.newcomerIndex < newcomerPool.length) {
+                        newcomersToAdd.push(newcomerPool[state.newcomerIndex]);
+                        state.newcomerIndex++;
+                    }
+                }
+            }
+
+            pendingNightConsequences = {
+                ignoredChannels,
+                unassignedTasks,
+                newcomersToAdd
+            };
+
+            // Construir el Modal de Reporte Nocturno
+            document.getElementById('night-report-subtitle').textContent = `Reporte Nocturno • Cierre Día ${state.day}`;
+            document.getElementById('night-report-title').textContent = state.day < state.maxDays
+                ? `Evolución de la Comunidad hacia el Día ${state.day + 1}`
+                : 'Balance Final de la Temporada';
+
+            const content = document.getElementById('night-report-content');
+            let html = '';
+
+            if (ignoredChannels.length === 0 && unassignedTasks === 0) {
+                html += `<div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
+                    ✓ Gestión preventiva completa: Interviniste en todos los grupos y delegaste todas las tareas del día. La tensión nocturna se mantiene bajo control.
+                </div>`;
+            } else {
+                if (ignoredChannels.length > 0) {
+                    const names = ignoredChannels.map(c => c.title).join(', ');
+                    html += `<div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs space-y-1">
+                        <p class="font-bold">⚠️ Escalada por Inacción en ${ignoredChannels.length} grupo(s):</p>
+                        <p>No interviniste en: <strong>${names}</strong>. Durante la noche los agitadores aprovecharon el vacío para polarizar a los miembros (+${ignoredChannels.length * 9}% tensión).</p>
+                    </div>`;
+                }
+                if (unassignedTasks > 0) {
+                    html += `<div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs">
+                        <strong>📋 Tareas sin asignar (${unassignedTasks}):</strong> El equipo Staff tuvo que improvisar sin dirección clara (-${unassignedTasks * 4}% estabilidad).
+                    </div>`;
+                }
+            }
+
+            if (newcomersToAdd.length > 0) {
+                html += `<div class="space-y-1.5 pt-1">
+                    <p class="text-xs font-bold text-white">👥 Nuevos Usuarios que Ingresaron al Servidor:</p>
+                    <ul class="space-y-1">
+                        ${newcomersToAdd.map(nc => `
+                            <li class="text-xs flex items-center justify-between bg-nexus-bg px-3 py-1.5 rounded-lg border border-nexus-border">
+                                <span><strong>${nc.name}</strong> <span class="text-slate-400">(${nc.status})</span></span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded ${nc.isAgitator ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}">
+                                    ${nc.isAgitator ? 'Sospechoso' : 'Inocente'}
+                                </span>
+                            </li>
+                        `).join('')}
+                    </ul>
+                </div>`;
+            }
+
+            content.innerHTML = html;
+            document.getElementById('night-report-btn-label').textContent = state.day < state.maxDays
+                ? `Iniciar Día ${state.day + 1}`
+                : 'Ver Dictamen Ejecutivo Final';
+
+            document.getElementById('modal-night-report').classList.remove('hidden');
+        }
+
+        function confirmAdvanceDay() {
+            document.getElementById('modal-night-report').classList.add('hidden');
+            const cons = pendingNightConsequences;
+
+            if (cons) {
+                // Aplicar penalización por canales desatendidos
+                cons.ignoredChannels.forEach(ch => {
+                    state.channelTension[ch.id] = clamp(state.channelTension[ch.id] + 16, 5, 100);
+                    state.tension = clamp(state.tension + 9, 5, 100);
+                    state.stability = clamp(state.stability - 7, 0, 100);
+                    state.auditHistory.push({
+                        day: state.day,
+                        type: 'bad',
+                        text: `[Inacción] El grupo "${ch.title}" quedó sin intervención y escaló la tensión.`
+                    });
+                });
+
+                // Aplicar penalización por tareas sin asignar
+                if (cons.unassignedTasks > 0) {
+                    state.stability = clamp(state.stability - (cons.unassignedTasks * 4), 0, 100);
+                    state.tension = clamp(state.tension + (cons.unassignedTasks * 3), 5, 100);
+                }
+
+                // Inyectar nuevos usuarios y sus mensajes en los chats
+                cons.newcomersToAdd.forEach(nc => {
+                    state.users[nc.id] = {
+                        ...nc,
+                        warned: false,
+                        muted: false,
+                        banned: false
+                    };
+                    state.chatLogs[nc.channel].push({
+                        userId: nc.id,
+                        time: 'Nuevo',
+                        text: nc.entryMsg
+                    });
+                    if (nc.channel !== state.activeChannel) {
+                        state.unread[nc.channel]++;
+                    }
+                    if (nc.isAgitator) {
+                        state.channelTension[nc.channel] = clamp(state.channelTension[nc.channel] + 8, 5, 100);
+                        state.tension = clamp(state.tension + 5, 5, 100);
+                    }
+                });
+            }
+
+            if (state.day < state.maxDays) {
+                setupDay(state.day + 1);
+                showToast(`Día ${state.day} iniciado. Revisa los nuevos mensajes y tareas.`, 'info');
+            } else {
+                showFinalReport();
+            }
+        }
+
+        // ==========================================
+        // 10. DICTAMEN EJECUTIVO FINAL
+        // ==========================================
+        function showFinalReport() {
+            const groupsScore = clamp(Math.round((state.resolutionPoints / 44) * 30), 0, 30);
+            const justiceScore = clamp(state.justicePoints, 0, 25);
+            const tasksScore = clamp(Math.round((state.delegationPoints / 26) * 25), 0, 25);
+            const stabilityScore = clamp(Math.round(((state.stability + (100 - state.tension)) / 200) * 20), 0, 20);
+
+            const total = groupsScore + justiceScore + tasksScore + stabilityScore;
+
+            document.getElementById('final-score-num').textContent = total;
+            document.getElementById('final-stat-groups').textContent = `${groupsScore}/30`;
+            document.getElementById('final-stat-justice').textContent = `${justiceScore}/25`;
+            document.getElementById('final-stat-tasks').textContent = `${tasksScore}/25`;
+            document.getElementById('final-stat-stability').textContent = `${stabilityScore}/20`;
+
+            const pill = document.getElementById('final-rank-pill');
+            const summary = document.getElementById('final-summary-text');
+
+            if (total >= 80) {
+                pill.className = 'inline-block mt-0.5 text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+                pill.textContent = 'Líder Estratégico Ejemplar';
+                summary.innerHTML = `<strong>Excelente gestión (${total}/100):</strong> Detectaste a tiempo las fricciones sutiles antes de que escalaran en crisis abiertas, auditaste perfiles con criterio justo sin expulsar inocentes y delegaste eficientemente las tareas diarias a tu equipo Staff.`;
+            } else if (total >= 55) {
+                pill.className = 'inline-block mt-0.5 text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
+                pill.textContent = 'Administrador Competente';
+                summary.innerHTML = `<strong>Desempeño Sólido (${total}/100):</strong> Lograste mantener a flote la comunidad durante los 3 días. Para mejorar aún más, evita dejar grupos desatendidos al cambiar de día (lo que atrae agitadores oportunistas) y asigna cada tarea al especialista correspondiente.`;
+            } else {
+                pill.className = 'inline-block mt-0.5 text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300';
+                pill.textContent = 'Gestión Crítica / Escalada Alta';
+                summary.innerHTML = `<strong>Requiere Refuerzo (${total}/100):</strong> La falta de intervención oportuna en los grupos, las tareas sin delegar o sanciones injustificadas permitieron que los agitadores escalaran el conflicto y desestabilizaran la comunidad.`;
+            }
+
+            // Resumen por canal
+            const chSum = document.getElementById('final-channels-summary');
+            chSum.innerHTML = '';
+            channelsMeta.forEach(ch => {
+                const t = state.channelTension[ch.id];
+                chSum.innerHTML += `
+                    <div class="flex items-center justify-between p-2 rounded-lg bg-nexus-bg border border-nexus-border">
+                        <span class="font-semibold text-slate-200">${ch.icon} ${ch.title}</span>
+                        <span class="font-bold ${t <= 35 ? 'text-emerald-400' : (t <= 60 ? 'text-amber-400' : 'text-rose-400')}">Tensión: ${t}%</span>
+                    </div>
+                `;
+            });
+
+            // Auditoría de expulsados
+            const banSum = document.getElementById('final-banned-summary');
+            const bannedUsers = Object.values(state.users).filter(u => u.banned);
+            if (bannedUsers.length === 0) {
+                banSum.innerHTML = '<p class="text-slate-400 italic">No aplicaste ninguna expulsión permanente durante la simulación.</p>';
+            } else {
+                banSum.innerHTML = bannedUsers.map(u => `
+                    <div class="flex items-center justify-between p-2 rounded-lg bg-nexus-bg border border-nexus-border">
+                        <span class="font-bold text-white">${u.name}</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded ${u.isAgitator ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">
+                            ${u.isAgitator ? '✓ Agitador Comprobado' : '✗ Error: Inocente/Staff'}
+                        </span>
+                    </div>
+                `).join('');
+            }
+
+            // Bitácora cronológica
+            const logEl = document.getElementById('final-log-list');
+            logEl.innerHTML = state.auditHistory.length === 0
+                ? '<p class="text-xs text-slate-400 italic">Sin intervenciones registradas.</p>'
+                : state.auditHistory.map(item => `
+                    <div class="p-2.5 rounded-xl border text-xs ${
+                        item.type === 'good'
+                            ? 'bg-emerald-500/5 border-emerald-500/30 text-emerald-200'
+                            : (item.type === 'bad' ? 'bg-rose-500/5 border-rose-500/30 text-rose-200' : 'bg-nexus-card border-nexus-border text-slate-300')
+                    }">
+                        <strong class="text-white">Día ${item.day}:</strong> ${item.text}
+                    </div>
+                `).join('');
+
+            document.getElementById('screen-dictamen').classList.remove('hidden');
+        }
+
+        function copyDictamen() {
+            const score = document.getElementById('final-score-num').textContent;
+            const text = `Dictamen NexusAdmin v2.0 - Liderazgo Comunitario | Calificación: ${score}/100 (Estabilidad Final: ${state.stability}%, Tensión Final: ${state.tension}%).`;
+            const area = document.createElement('textarea');
+            area.value = text;
+            document.body.appendChild(area);
+            area.select();
+            try {
+                document.execCommand('copy');
+                document.getElementById('btn-copy-dictamen').innerHTML = '<i class="ph-bold ph-check text-emerald-400"></i><span>¡Copiado!</span>';
+            } catch (e) {}
+            document.body.removeChild(area);
+        }
+
+        // ==========================================
+        // 11. UTILIDADES UI
+        // ==========================================
+        function toggleLeftDrawer() {
+            const d = document.getElementById('left-drawer');
+            d.classList.toggle('hidden');
+            d.classList.toggle('fixed');
+            d.classList.toggle('inset-y-14');
+            d.classList.toggle('left-0');
+        }
+
+        function toggleRightDrawer() {
+            const d = document.getElementById('right-drawer');
+            d.classList.toggle('hidden');
+            d.classList.toggle('fixed');
+            d.classList.toggle('inset-y-14');
+            d.classList.toggle('right-0');
+            d.classList.toggle('flex');
+            d.classList.toggle('z-30');
+        }
+
+        function showToast(msg, type = 'info') {
+            const stack = document.getElementById('toast-stack');
+            const el = document.createElement('div');
+            let style = 'bg-nexus-card border-nexus-border text-slate-200';
+            let icon = '<i class="ph-fill ph-info text-indigo-400 text-base"></i>';
+
+            if (type === 'success') {
+                style = 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200';
+                icon = '<i class="ph-fill ph-check-circle text-emerald-400 text-base"></i>';
+            } else if (type === 'warning') {
+                style = 'bg-rose-950/95 border-rose-500/40 text-rose-200';
+                icon = '<i class="ph-fill ph-warning-circle text-rose-400 text-base"></i>';
+            }
+
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-medium flex items-center gap-2.5 animate-slide-up ${style}`;
+            el.innerHTML = `${icon}<span>${msg}</span>`;
+            stack.appendChild(el);
+
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => el.remove(), 250);
+            }, 3400);
+        }
+
+        function clamp(v, min, max) {
+            return Math.max(min, Math.min(max, v));
+        }
+    </script>
+</body>
+</html>
